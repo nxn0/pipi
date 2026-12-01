@@ -18,7 +18,7 @@ G.input = (() => {
 
   function setupPointer() {
     const cv = G.R.cv;
-    const toView = e => { const r = G.R.rect; return [(e.clientX - r.x) / r.w * 320, (e.clientY - r.y) / r.h * 180]; };
+    const toView = e => { const r = G.R.rect; return [(e.clientX - r.x) / r.w * PXK.W, (e.clientY - r.y) / r.h * PXK.H]; };
     cv.addEventListener('pointermove', e => { if (!G.state || !G.world.view) return; const [x, y] = toView(e); G.world.hover = G.world.hitTest(x, y); cv.style.cursor = G.world.hover ? 'pointer' : 'default'; });
     cv.addEventListener('pointerleave', () => { if (G.world) G.world.hover = null; });
     cv.addEventListener('pointerdown', e => {

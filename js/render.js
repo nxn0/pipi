@@ -1,6 +1,6 @@
 // Canvas setup, pixel scaling, lighting composite, bloom, particles pool, vignette.
 G.R = (() => {
-  const R = { W: 320, H: 200, scale: 3 };
+  const R = { W: 640, H: 360, scale: 2 };
   R.cv = document.getElementById('px');
   R.view = document.getElementById('view');
   R.ctx = document.createElement('canvas').getContext('2d');
@@ -9,9 +9,9 @@ G.R = (() => {
 
   R.resize = function () {
     const iw = window.innerWidth, ih = window.innerHeight, portrait = ih > iw * 1.05;
-    this.W = 320; this.H = 180;
-    let s = Math.min(iw / 320, (portrait ? ih * .6 : ih) / 180); const si = Math.floor(s); if (!portrait && si >= 1 && si / s > .8) s = si;
-    const w = 320 * s, h = 180 * s, x = (iw - w) / 2, y = portrait ? Math.max(104, ih * .13) : (ih - h) / 2;
+    this.W = 640; this.H = 360;
+    let s = Math.min(iw / 640, (portrait ? ih * .6 : ih) / 360); const si = Math.floor(s); if (!portrait && si >= 1 && si / s > .8) s = si;
+    const w = 640 * s, h = 360 * s, x = (iw - w) / 2, y = portrait ? Math.max(104, ih * .13) : (ih - h) / 2;
     Object.assign(this.view.style, { width: w + 'px', height: h + 'px', left: x + 'px', top: y + 'px' }); if (G.PX) G.PX.layout();
     this.scale = s; this.rect = { x, y, w, h }; this.portrait = portrait;
     this.light.width = this.W; this.light.height = this.H;

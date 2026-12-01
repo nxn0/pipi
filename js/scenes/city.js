@@ -1,127 +1,170 @@
-/* scene module: Central Crossing, Old Bridge, Market Street, Mart 24, the alley */
+/* scene module: Central Crossing, Old Bridge, Market Street, Mart 24, the alley — front-on at 640x360 */
 (function () {
-const K = PXK, { rect, hl, vl, line, poly, ell, bevel, speck, dith, text, hash } = K, R = Math.round, V = G.V;
+const K = PXK, { rect, hl, vl, px, box, rbox, inset, dfill, shade, ground, line, poly, ell, slats, text, hash, win, wall, door } = K, R = Math.round, V = G.V;
 const F = k => G.state.flags[k], cd = () => G.state.chapterDay;
-const STONE = [['4', '6', '7', '8'], ['R', 'T', 'U', 'V'], ['5', '6', '7', '9'], ['x', 'y', 'z', '8'], ['3', '5', '6', '7'], ['h', 'i', '7', '8']];
 
+// a city block facade: material wall, window grid per floor, cornice, optional shop front with awning + sign
+function bldg(S, x, gy, w, h, o, d, m) {
+  const mt = o.mt || '45678', fh = o.fh || 34, sd = o.seed || x, y0 = Math.max(0, gy - h - 16), snap = new Map();
+  if (d >= 3) for (let yy = y0; yy < gy; yy++) for (let xx = x; xx < x + w; xx++) snap.set(yy * 1024 + xx, S.key(xx, yy)); // what stood behind, revealed when it collapses
+  wall(S, x, gy - h, w, h, mt, o.kind || 'brick', sd);
+  K.cornice(S, x, gy - h - 4, w, o.cn || '2456');
+  const top = o.shop ? 50 : 0, floors = Math.floor((h - top - 8) / fh);
+  for (let f = 0; f < floors; f++) { const y = gy - top - (f + 1) * fh + 6; box(S, x, y + fh - 7, w, 3, mt.slice(0, 4), { grad: false }); for (let wx = x + 10; wx < x + w - 24; wx += o.ws || 34) { const br = d >= 2 && hash(wx, f, sd) < .18 + d * .14; win(S, wx, y, o.ww || 22, fh - 14, { broken: br, blind: hash(wx, f, sd + 1) < .3 ? .5 : 0, cur: hash(wx, f, sd + 2) < .25 ? ['h', 'j'] : null, sill: false, nomull: (o.ww || 22) < 20 }); if (!br && hash(wx, f, sd + 3) < .35) m.glows.push(['win', wx, y, o.ww || 22, fh - 14, 'night']); if (o.ac && hash(wx, f, sd + 4) < .25) { box(S, wx + 2, y + fh - 14, 18, 10, '5789'); vl(S, wx + 10, y + fh - 12, 6, '5'); } } }
+  if (o.shop) {
+    const sy = gy - 50; box(S, x, sy, w, 50, '1234', { grad: false });
+    inset(S, x + 6, sy + 12, w - 50, 36, d >= 2 ? '0001' : '1TGJ'); if (d < 2) { for (let k = 0; k < (w - 60) / 10; k++) box(S, x + 10 + k * 10, sy + 36, 7, 10, ['1nop', '1ijk', '1TUV', '1def'][k & 3], { grad: false }); line(S, x + 12, sy + 44, x + 30, sy + 16, 'J'); m.glows.push(['win', x + 6, sy + 12, w - 50, 36, 'night']); } else line(S, x + 10, sy + 16, x + w - 60, sy + 44, '3');
+    door(S, x + w - 38, sy + 10, 30, 40, d >= 3 ? '0012' : '1lmn', { glass: d < 2 });
+    if (d < 3) K.awning(S, x + 2, sy, w - 4, 10, o.aw[0], o.aw[1]); else { for (let i = 0; i < w - 20; i++) vl(S, x + 4 + i, sy + R(i / 6), 3, (i >> 3) & 1 ? o.aw[0] : '3'); }
+    if (o.sign) { const sw = K.textW(o.sign, 2) + 14; K.sign(S, x + R((w - sw) / 2), sy - 22, sw, 18, o.sb || '1TUV', 'O', o.sign, { sc: 2 }); m.glows.push(['neon', x + R((w - sw) / 2), sy - 22, sw, 18, 'night']); }
+  }
+  if (o.vsign) { K.sign(S, x + w - 18, gy - h + 20, 16, K.textW(o.vsign) + 30, o.sb || '1ijk', 'O', o.vsign, { vert: true }); }
+  for (const f2 of K.ruin(S, x, gy - h, w, h, d, { seed: sd, fh, under: (xx, yy) => snap.get(yy * 1024 + xx) || K.skyAt(xx, yy) })) m.fires.push(f2);
+  if (d >= 2) K.rubble(S, x + 6, gy + 4, R(w * .6), 14 + d * 6, { seed: sd + 1, beam: d >= 3 });
+}
+// distant towers band (behind everything)
+function towers(S, base, d, sd, m) { let x = -10; while (x < 650) { const w = 24 + R(hash(x, 1, sd) * 40), h = 60 + R(hash(x, 2, sd) * 90) + (hash(x, 3, sd) < .3 ? 50 : 0); box(S, x, base - h, w, h + 2, 'xyzY', { grad: false }); for (let yy = base - h + 6; yy < base - 4; yy += 7) for (let xx = x + 4; xx < x + w - 4; xx += 6) { const lit = hash(xx, yy, sd) < .25; rect(S, xx, yy, 3, 4, lit ? 'G' : 'y'); } if (hash(x, 4, sd) < .4) { vl(S, x + (w >> 1), base - h - 14, 14, 'y'); px(S, x + (w >> 1), base - h - 15, 'Z'); m.leds.push([x + (w >> 1), base - h - 15, 'Z', 1]); } if (d >= 2 && hash(x, 5, sd) < .2 + d * .15) K.ruin(S, x, base - h, w, h, Math.min(4, d + 1), { seed: x + sd, fh: 7 }); x += w + 2 + R(hash(x, 6, sd) * 6); } }
+function traffic(S, x, gy, h, m, d) { box(S, x - 2, gy - h, 5, h, '1345', { grad: false }); box(S, x - 7, gy - h - 28, 15, 30, '0123'); for (let k = 0; k < 3; k++) { ell(S, x, gy - h - 22 + k * 9, 3, 3, '0'); m.leds.push([x, gy - h - 22 + k * 9, d >= 2 ? (k === 1 ? 'P' : '1') : ['Z', '1', 'e'][k], d >= 2 ? 1 : 0]); } box(S, x - 6, gy - 3, 13, 3, '1234', { grad: false }); }
+function roadband(S, y, h, d, sd) { rect(S, 0, y, 640, h, '3'); dfill(S, 0, y, 640, h, '3', '2', .12); for (let k = 0; k < h * 6; k++) px(S, hash(k, 1, sd) * 640, y + hash(k, 2, sd) * h, hash(k, 3, sd) < .5 ? '4' : '2'); if (d) for (let i = 0; i < d * 3; i++) K.crack(S, R(hash(i, 4, sd) * 640), y + R(hash(i, 5, sd) * h * .6), 8 + d * 4, i); }
+function sidewalk(S, y, h, sd) { rect(S, 0, y, 640, h, '7'); for (let x = 0; x < 640; x += 20) vl(S, x, y, h, '6'); for (let yy = y + 10; yy < y + h; yy += 10) hl(S, 0, yy, 640, '6'); hl(S, 0, y, 640, '8'); }
+const curb = (S, y) => box(S, -2, y, 644, 5, '4789', { grad: false });
+
+/* ---------------- Central Crossing ---------------- */
 V.junction = {
-  scene: 'city', cam: { hy: 88, f: 140 }, sky: true, key: () => (F('dadLost') && cd() >= 5 ? 'd' : '') + (G.story.northOpen() ? 'n' : ''),
+  scene: 'city', sky: true, hy: 200, key: () => (F('dadLost') && cd() >= 5 ? 'd' : '') + (G.story.northOpen() ? 'n' : ''),
   build(S, d, m) {
-    K.backdrop(S, { seed: 61, hills: false, peaks: [[160, 20, 100]] }, d, m);
-    let x = 0; while (x < 320) { const w = 10 + R(hash(x, 1, 62) * 16), h = 18 + R(hash(x, 2, 62) * 34) + (hash(x, 3, 62) < .5 ? 20 : 0), ruined = d >= 2 && hash(x, 4, 62) < .2 + d * .15, hb = ruined ? R(h * .5) : h; K.wall(S, x, K.C.hy + 2 - hb, w, hb, { ks: ['x', 'y', 'z', '8'], win: [Math.max(1, w / 3 | 0), Math.max(1, hb / 4 | 0), 1, 1], wf: () => ({ nomull: true }) }); x += w + 1; }
-    K.road(S, { hw: 7, sw: 3, dmg: d, zf: 200 });
-    K.gquad(S, -80, 80, 26, 42, '4');
-    for (let X = -6.5; X < 7; X += 1.2) { K.gquad(S, X, X + .6, 23, 25.5, '8'); K.gquad(S, X, X + .6, 42.5, 45, '8'); }
-    for (let z = 27; z < 41; z += 1.6) { K.gquad(S, -10.5, -8.5, z, z + .8, '8'); K.gquad(S, 8.5, 10.5, z, z + .8, '8'); }
-    for (let i = 4; i >= 0; i--) for (const side of [-1, 1]) K.side(S, side, 10, 44 + i * 16, 58 + i * 16, 14 + ((i * 7 + side * 3 + 11) % 5) * 5, { ks: STONE[(i + (side > 0 ? 2 : 0)) % 6], front: i === 0, dep: 12, bay: 3.2 }, d, m);
-    for (const side of [-1, 1]) { const a = K.pr(side * 12, 0, 42), b = K.pr(side * 40, 22, 42), x0 = R(Math.min(a[0], b[0])); K.wall(S, x0, R(b[1]), R(Math.abs(b[0] - a[0])), R(a[1] - b[1]), { ks: side < 0 ? STONE[1] : STONE[5], floors: 6, win: [6, 6, 4, 3], wf: (i, j) => ({ broken: d >= 2 && hash(i, j, side + 9) < .3 + d * .1, nomull: true }) }); }
-    K.side(S, -1, 10, 6, 24, 20, { ks: STONE[0], shop: true, aw: ['c', 'd'], sign: 'PHARMACY', sbg: 'b', bay: 3, big: true }, d, m);
-    K.side(S, 1, 10, 6, 24, 26, { ks: STONE[2], shop: true, aw: ['T', 'U'], sign: 'CAFE', sbg: '3', bay: 3, big: true }, d, m);
-    for (const [X, Z] of [[-8, 24], [8, 24], [-8, 42], [8, 42]]) { const [x, y] = K.pr(X, 0, Z), hh = R(3.2 * K.scl(Z)); vl(S, R(x), R(y) - hh, hh, '2'); bevel(S, R(x) - 2, R(y) - hh - 9, 5, 10, '1', '0'); m.leds.push([R(x), R(y) - hh - 7, d >= 2 ? 'o' : 'Z', d >= 2 ? 1 : 0], [R(x), R(y) - hh - 4, '3', 0], [R(x), R(y) - hh - 1, d >= 2 ? '1' : 'e', 0]); }
-    K.street(S, { hw: 7, sw: 3, z0: 8, z1: 24, step: 7, poles: false }, d, m);
-    const [bx, by] = K.pr(-11, 26, 56); bevel(S, R(bx) - 26, R(by) - 4, 40, 18, '1', '0'); if (d < 3) { K.bands(S, R(bx) - 25, R(by) - 3, 38, 16, ['n', 'o', 'p']); text(S, R(bx) - 20, R(by) + 2, 'SUMMER', '9'); m.glows.push(['neon', R(bx) - 26, R(by) - 4, 40, 18, 'night']); } else line(S, bx - 25, by - 3, bx + 12, by + 13, '3');
-    const [sx, sy] = K.pr(8.8, 0, 12); vl(S, R(sx) + 6, R(sy) - 40, 40, '3'); bevel(S, R(sx) - 4, R(sy) - 42, 30, 3, 'R', 'Q'); bevel(S, R(sx), R(sy) - 34, 18, 14, '9', '4'); text(S, R(sx) + 4, R(sy) - 30, '12', 'R');
-    const [vx, vy] = K.pr(-8.6, 0, 9.5); bevel(S, R(vx) - 10, R(vy) - 30, 18, 30, d >= 2 ? '2' : 'n', '0', d >= 2 ? '3' : 'o'); rect(S, R(vx) - 8, R(vy) - 27, 14, 12, d >= 2 ? '0' : 'V'); if (d < 2) m.glows.push(['fridge', R(vx) - 10, R(vy) - 30, 18, 18, 'always']);
-    const ns = K.scl(70);
-    for (let X = -7; X < 7; X += .6) { const [px, py] = K.pr(X, 0, 70); if (!G.story.northOpen() || Math.abs(X) > 3) vl(S, R(px), R(py - 2.2 * ns), R(2.2 * ns), '5'); else line(S, px, py, px + 2, py - ns, '5'); }
-    if (!G.story.northOpen()) { const [nx, ny] = K.pr(0, 0, 70); bevel(S, R(nx) - 6, R(ny - 2 * ns) - 1, 12, 5, 'o', '1'); }
-    if (d < 2) { K.carRear(S, 120, 128, 34, { ks: ['6', '7', '8', '9'] }); K.carRear(S, 182, 118, 22, { ks: ['0', '2', '3', '4'] }); }
-    else { K.carRear(S, 112, 132, 36, { burnt: d >= 3, ks: ['6', '7', '8', '9'] }); K.car(S, 220, 102, 30, { burnt: true }); K.rubble(S, 30, 170, 80, 16, { seed: 91, beam: true }); K.rubble(S, 240, 160, 70, 12, { seed: 92 }); }
-    if (F('dadLost') && cd() >= 5) { K.car(S, 150, 104, 34, { ks: ['R', 'T', 'U', 'V'], dir: -1 }); poly(S, [[166, 90], [174, 86], [174, 96], [166, 98]], 'T'); }
-    K.bodies(S, [[-2, 10], [4, 14], [-5, 18], [1, 30], [5.5, 8], [-4, 33], [3, 20]], d, 611);
+    K.sky(S, 200); K.range(S, 186, K.ridge(640, 150, 12, 61, [[320, 26, 90]]), 'xyzY', { snow: 152 });
+    towers(S, 190, d, 62, m);
+    // the avenue gap in the middle leading north
+    bldg(S, -10, 236, 250, 150, { mt: '45678', shop: true, aw: ['d', '8'], sign: 'PHARMACY', sb: '1cde', ac: true, seed: 63, vsign: 'OPEN 24' }, d, m);
+    bldg(S, 400, 236, 250, 170, { mt: 'TUVIJ', kind: 'concrete', shop: true, aw: ['n', '9'], sign: 'CAFE', sb: '1lmn', seed: 64, ws: 30 }, d, m);
+    // north road through the gap: receding avenue drawn as layered smaller facades
+    for (const [x, w, h, mt] of [[244, 50, 70, '56789'], [346, 52, 78, '3456789']]) bldg(S, x, 210, w, h, { mt, kind: 'plaster', fh: 20, ws: 16, ww: 10, seed: x }, d, m);
+    rect(S, 236, 210, 170, 28, '3'); dfill(S, 236, 210, 170, 28, '3', '2', .15); for (let x = 250; x < 400; x += 30) box(S, x, 222, 14, 2, 'nopP', { grad: false }); rect(S, 294, 196, 52, 14, '4'); for (let x = 296; x < 344; x += 4) vl(S, x, 182, 14, G.story.northOpen() && x > 310 && x < 330 ? '3' : '6'); if (G.story.northOpen()) line(S, 312, 196, 328, 186, '6'); else K.sign(S, 306, 186, 28, 8, '1oP', '0', 'X');
+    // billboard
+    box(S, 20, 40, 120, 50, '0123'); if (d < 3) { K.bands(S, 24, 44, 112, 42, ['n', 'p', 'P']); text(S, 36, 56, 'SUMMER', 'B', { scale: 2, sh: 'n' }); text(S, 40, 74, 'SALE 50%', 'B'); m.glows.push(['neon', 20, 40, 120, 50, 'night']); } else { rect(S, 24, 44, 112, 42, '1'); line(S, 24, 44, 136, 86, '4'); } vl(S, 60, 90, 60, '2'); vl(S, 100, 90, 60, '2');
+    sidewalk(S, 236, 14, 1); curb(S, 248);
+    roadband(S, 253, 74, d, 65);
+    for (let y = 258; y < 322; y += 9) box(S, 170, y, 300, 5, '789A', { grad: false });
+    for (let x = 8; x < 640; x += 46) if (x < 150 || x > 490) box(S, x, 288, 26, 3, 'nopP', { grad: false });
+    curb(S, 327); sidewalk(S, 332, 28, 2);
+    traffic(S, 150, 250, 70, m, d); traffic(S, 492, 250, 70, m, d); traffic(S, 600, 334, 96, m, d);
+    for (const lx of [40, 560]) { const L = K.lamppost(S, lx, 248, 120, d >= 3); if (d < 3) m.glows.push(['lamp', L[0] - 26, L[1] - 6, 52, 70, 'night']); }
+    box(S, 22, 268, 4, 66, '2345', { grad: false }); box(S, 0, 262, 80, 8, '1TUV', { grad: false }); K.sign(S, 30, 276, 32, 20, '6AB', 'T', '12');
+    K.vending(S, 92, 334, '1nop', d); if (d < 2) m.glows.push(['fridge', 90, 270, 34, 40, 'always']);
+    if (d >= 2) { K.crater(S, 320, 300, 120); K.car(S, 470, 318, 120, { burnt: d >= 3, m: '1TUV' }); K.rubble(S, 180, 356, 160, 26, { seed: 66, beam: true }); }
+    if (F('dadLost') && cd() >= 5) { K.car(S, 230, 316, 118, { m: '1TUV', dir: -1 }); box(S, 254, 286, 22, 26, '0QTU', { grad: false }); }
+    for (let i = 0; i < Math.max(0, (d - 1) * 3); i++) K.corpse(S, 80 + i * 96 + R(hash(i, 1, 6) * 30), 300 + (i % 3) * 14, 2, { seed: 610 + i, sheet: i % 3 === 1 });
+    m.motes.push([0, 0, 640, 260, 14]);
   },
-  hot: () => [{ id: 'pharmacy', x: 0, y: 70, w: 70, h: 80 }, { id: 'busstop_c', x: 226, y: 110, w: 40, h: 50 }, { id: 'vending_c', x: 72, y: 110, w: 24, h: 34 }, { id: 'dadcar', x: 146, y: 86, w: 46, h: 22, when: () => F('dadLost') && cd() >= 5 }, { id: 'northgate', x: 120, y: 80, w: 80, h: 14 }],
-  crowd: [{ y: 102, k: 0, h: 8, x0: 40, x1: 290 }, { y: 140, k: 1, x0: 0, x1: 320 }, { y: 170, k: 2, x0: 0, x1: 320 }],
-  cars: [{ y: 99, len: 22, dir: 1, x0: -30, x1: 350, sp: 60 }, { y: 104, len: 24, dir: -1, x0: -30, x1: 350, sp: 60 }],
-  slots: [{ npc: 'rescuer1', x: 250, y: 152, k: 2, dir: 'left' }],
+  hot: () => [{ id: 'pharmacy', x: 0, y: 160, w: 200, h: 80 }, { id: 'busstop_c', x: 0, y: 262, w: 80, h: 70 }, { id: 'vending_c', x: 92, y: 274, w: 30, h: 60 }, { id: 'dadcar', x: 226, y: 274, w: 124, h: 46, when: () => F('dadLost') && cd() >= 5 }, { id: 'northgate', x: 294, y: 180, w: 52, h: 30 }],
+  crowd: [{ y: 246, h: 64, x0: 0, x1: 640 }, { y: 300, h: 84, x0: 150, x1: 490 }, { y: 356, h: 112, x0: 0, x1: 640 }],
+  cars: [{ y: 280, len: 104, dir: 1, x0: -120, x1: 760, sp: 110 }, { y: 318, len: 112, dir: -1, x0: -120, x1: 760, sp: 110 }],
+  slots: [{ npc: 'rescuer1', x: 520, y: 352, h: 108, dir: 'left' }],
   nav: { up: { to: 'station_road', label: 'North Line road' }, left: { to: 'market', label: 'Market Street' }, right: { to: 'bridge', label: 'Old Bridge' }, down: { to: 'res_park', label: 'Hillside' } },
 };
+
+/* ---------------- Old Bridge ---------------- */
 V.bridge = {
-  scene: 'bridge', cam: { hy: 84 }, hy: 84, sky: true,
+  scene: 'bridge', sky: true, hy: 190,
   build(S, d, m) {
-    K.sky(S, 98); K.mtn(S, 86, 52, 60, ['x', 'y', 'z', '9'], { seed: 71, snow: 58, rough: 28, peaks: [[60, 34, 70], [200, 44, 90], [290, 24, 60]] });
-    let x = -4; while (x < 320) { const w = 8 + R(hash(x, 1, 72) * 14), h = 14 + R(hash(x, 2, 72) * 40) + (hash(x, 3, 72) < .25 ? 30 : 0), top = 98 - h;
-      const ws = K.wall(S, x, top, w, h, { ks: ['x', 'y', 'z', 'z'], win: [Math.max(1, (w - 2) / 3 | 0), Math.max(1, h / 4 | 0), 1, 1], wf: () => ({ nomull: true }) });
-      for (const [wx, wy] of ws) if (hash(wx, wy, 2) < .2) m.leds.push([wx, wy, 'G', 0]);
-      if (d >= 2 && hash(x, 4, 72) < .2 + d * .17) for (const f of K.ruin(S, (u, v) => [K.lerp(x, x + w, u), K.lerp(98, top, v)], Math.min(4, d + 1), { seed: x + 3, floors: Math.max(2, h / 6 | 0) })) m.fires.push(f);
-      x += w + 1 + R(hash(x, 5, 72) * 3); }
-    K.bands(S, 0, 98, 320, 48, ['U', 'T', 'R', 'Q']);
-    for (let y = 99; y < 146; y++) for (let xx = 0; xx < 320; xx++) { const src = 98 - (y - 98) - 1, k = S.key(xx, src); if (src > 50 && k && 'xyzG0'.includes(k) && K.chk(xx, y)) S.put(xx + R(Math.sin(y * .9) * 1.5), y, k === 'G' ? 'p' : 'y'); }
-    m.water.push([0, 100, 320, 46]);
-    m.tufts.push(...K.grass(S, 0, 146, 320, 156, { seed: 73, dmg: d, tufts: 10, tall: 3 }));
-    for (let i = 0; i < 6; i++) K.tree(S, 20 + i * 56, 152, 26, { leaf: i & 1 ? 'spring' : 'rose', seed: 74 + i, dmg: d });
-    poly(S, [[0, 160], [320, 140], [320, 180], [0, 180]], '5'); poly(S, [[0, 158], [320, 138], [320, 141], [0, 161]], '7');
-    for (let k = 0; k <= 16; k++) { const t = k / 16, x0 = R(t * 320), y0 = R(158 - t * 20), hh = R(22 - t * 10); bevel(S, x0, y0 - hh, 2, hh, '4', '2'); }
-    line(S, 0, 136, 320, 128, '4', 2); line(S, 0, 146, 320, 134, '3');
-    for (const t of [.15, .55, .9]) { const x0 = R(t * 320), y0 = R(158 - t * 20), hh = R(54 - t * 20); vl(S, x0, y0 - hh, hh, '2'); hl(S, x0 - 6, y0 - hh, 8, '2'); if (d < 3) { S.put(x0 - 4, y0 - hh + 1, 'p'); m.glows.push(['lamp', x0 - 10, y0 - hh, 12, 16, 'night']); } }
-    if (d >= 2) { K.rubble(S, 180, 170, 70, 10, { seed: 75 }); K.car(S, 40, 176, 60, { burnt: d >= 3, ks: ['R', 'T', 'U', 'V'] }); }
-    if (d >= 3) poly(S, [[250, 141], [320, 137], [320, 150], [262, 152]], 'Q');
-    if (d >= 2) for (let i = 0; i < d; i++) K.corpse(S, 110 + i * 52, 172 - i * 3, 2, { seed: 760 + i, sheet: i === 1 });
-    m.motes.push([0, 20, 320, 120, 10]);
+    K.sky(S, 190); K.range(S, 160, K.ridge(640, 112, 16, 71, [[140, 30, 60], [430, 48, 80]]), 'xyzY', { snow: 116, snowDepth: 12 });
+    towers(S, 196, d, 72, m);
+    // river: bands + mirrored towers (checker) + glints
+    for (let y = 196; y < 286; y++) { const t = (y - 196) / 90; hl(S, 0, y, 640, t < .2 ? 'V' : t < .5 ? 'U' : t < .8 ? 'T' : 'R'); }
+    for (let y = 197; y < 280; y++) for (let x = 0; x < 640; x++) { const k = S.key(x, 196 - (y - 196) * 1.3); if (k && 'xyzY'.includes(k) && K.chk(x, y)) px(S, x + R(Math.sin(y * .7) * 2), y, y < 230 ? 'T' : 'R'); }
+    for (let k = 0; k < 90; k++) hl(S, hash(k, 1, 7) * 640, 198 + hash(k, 2, 7) * 86, 4 + R(hash(k, 3, 7) * 10), 'I');
+    m.water.push([0, 198, 640, 84]);
+    rect(S, 0, 284, 640, 8, 'c'); K.grass(S, 0, 284, 640, 292, { seed: 73, dmg: d, fl: false }); for (let i = 0; i < 7; i++) K.tree(S, 30 + i * 100, 290, 46, { leaf: i & 1 ? 'green' : 'rose', seed: 74 + i, dmg: d });
+    // bridge deck + railing foreground
+    rect(S, 0, 300, 640, 60, '6'); for (let y = 304; y < 360; y += 8) hl(S, 0, y, 640, '5'); for (let y = 304; y < 360; y += 8) for (let x = ((y / 8 | 0) & 1) * 24; x < 640; x += 48) { vl(S, x, y, 8, '5'); if (hash(x, y, 3) < .3) hl(S, x + 4, y + 3, 12, '7'); } hl(S, 0, 300, 640, '8'); K.vshade(S, 0, 330, 640, 30, 1);
+    K.railing(S, 0, 640, 262, 40, '2345');
+    for (const lx of [100, 330, 560]) { const L = K.lamppost(S, lx, 302, 120, d >= 3); if (d < 3) m.glows.push(['lamp', L[0] - 26, L[1] - 6, 52, 70, 'night']); }
+    if (d >= 2) { K.rubble(S, 380, 350, 130, 22, { seed: 75 }); K.car(S, 60, 352, 130, { burnt: d >= 3, m: '1TUV' }); for (let i = 0; i < d; i++) K.corpse(S, 230 + i * 110, 340 + (i & 1) * 6, 2, { seed: 760 + i, sheet: i === 1 }); }
+    if (d >= 3) { for (let x = 520; x < 640; x++) for (let y = 258; y < 304; y++) if (y > 258 + (x - 520) * .2) px(S, x, y, K.skyAt(x, y)); }
+    m.motes.push([0, 0, 640, 300, 14]);
   },
-  hot: () => [{ id: 'railing', x: 60, y: 118, w: 200, h: 30 }],
-  crowd: [{ y: 168, k: 2, x0: 0, x1: 320 }],
+  hot: () => [{ id: 'railing', x: 0, y: 250, w: 640, h: 50 }],
+  crowd: [{ y: 352, h: 108, x0: 0, x1: 640 }],
   nav: { down: { to: 'junction', label: 'Central Crossing' } },
 };
+
+/* ---------------- Market Street ---------------- */
 V.market = {
-  scene: 'shops', cam: { hy: 92, f: 140 }, sky: true,
+  scene: 'shops', sky: true, hy: 200,
   build(S, d, m) {
-    K.backdrop(S, { seed: 81, city: true, peaks: [[160, 26, 80]] }, d, m);
-    K.road(S, { hw: 3, sw: 2.6, dmg: d, zf: 150, nodash: true });
-    const shops = [['BAKERY', ['m', 'n'], 'l', STONE[2]], ['MART 24', ['T', 'U'], 'R', STONE[1]], ['FLOWERS', ['i', 'j'], 'b', STONE[5]], ['ARCADE', ['y', 'z'], 'x', STONE[3]], ['BOOKS', ['c', 'd'], '3', STONE[4]], ['TOYS', ['o', 'n'], 'Y', STONE[2]], ['LAUNDRY', ['U', 'V'], 'R', STONE[1]], ['NOODLES', ['n', 'o'], 'Y', STONE[0]]];
-    const L = [[0, 5, 13], [4, 22, 32], [5, 32, 42], [7, 42, 54]], Rt = [[1, 5, 14], [2, 14, 23], [3, 23, 33], [6, 33, 44]];
-    for (const side of [-1, 1]) for (const [i, z0, z1] of (side < 0 ? L : Rt).slice().reverse()) { const s = shops[i]; K.side(S, side, 5.6, z0, z1, 9 + (i % 3) * 2.5, { ks: s[3], shop: true, aw: s[1], sign: s[0], sbg: s[2], bay: 3, front: z0 === 42 || z0 === 33 }, d, m); }
-    const a0 = K.pr(-5.6, 0, 13), a1 = K.pr(-5.6, 0, 22), t0 = K.pr(-5.6, 12, 13), t1 = K.pr(-5.6, 12, 22);
-    poly(S, [a0, a1, t1, t0], '0'); speck(S, R(a0[0]), R(t0[1]), R(a1[0] - a0[0]), R(a0[1] - t0[1]), '2', .04, 3);
-    const al = K.pr(-5.6, 3.2, 17.5); rect(S, al[0] - 2, al[1], 4, 2, 'V'); m.leds.push([R(al[0]), R(al[1]) + 1, 'w', 1]); m.glows.push(['lamp', R(al[0]) - 6, R(al[1]), 12, 14, 'always']);
-    for (const z of [10, 18, 28]) { const a = K.pr(-5.6, 6, z), b = K.pr(5.6, 6, z), sag = (b[0] - a[0]) * .08; K.wire(S, a, b, sag); if (d < 3) for (let k = 1; k < 10; k++) { const t = k / 10, x = R(K.lerp(a[0], b[0], t)), y = R(K.lerp(a[1], b[1], t) + Math.sin(t * Math.PI) * sag + 1); m.leds.push([x, y, 'p', 0]); } m.glows.push(['neon', R(a[0]), R(a[1]), R(b[0] - a[0]), R(sag) + 4, 'night']); }
-    for (const [X, Z] of [[-4.2, 9], [4.2, 19], [-4.2, 28]]) { const [x, y] = K.pr(X, 0, Z), s = K.scl(Z); bevel(S, R(x - s * .6), R(y - s * .6), R(s * 1.2), R(s * .6), '4', '2', '5'); K.tree(S, R(x), R(y - s * .55), 4.5 * s, { leaf: Z === 19 ? 'rose' : 'green', seed: Z, dmg: d }); }
-    const [vx, vy] = K.pr(4.6, 0, 7.5); bevel(S, R(vx) - 8, R(vy) - 34, 20, 34, d >= 2 ? '2' : 'c', '0', d >= 2 ? '3' : 'd'); rect(S, R(vx) - 6, R(vy) - 31, 16, 14, d >= 2 ? '0' : 'V'); if (d < 2) m.glows.push(['fridge', R(vx) - 8, R(vy) - 34, 20, 20, 'always']);
-    if (d >= 2) { K.rubble(S, 200, 176, 90, 18, { seed: 83, beam: true }); K.carRear(S, 140, 130, 30, { burnt: d >= 3 }); }
-    K.bodies(S, [[1.5, 8], [-2, 12], [2.4, 18], [-1, 26], [0, 6]], d, 811);
+    K.sky(S, 200); towers(S, 160, d, 81, m);
+    const gy = 262;
+    bldg(S, 0, gy, 150, 190, { mt: '45678', shop: true, aw: ['n', '9'], sign: 'BAKERY', sb: '1lmn', seed: 82 }, d, m);
+    bldg(S, 150, gy, 72, 200, { mt: 'ghijk', kind: 'brick', seed: 83, ws: 26, ww: 16 }, d, m);
+    // the alley mouth between buildings
+    rect(S, 222, gy - 180, 46, 180, '0'); dfill(S, 222, gy - 180, 46, 180, '0', '1', .1); for (let y = gy - 170; y < gy; y += 6) hl(S, 226, y, 38, '1'); vl(S, 222, gy - 180, 180, '2'); box(S, 236, gy - 120, 18, 4, '1234', { grad: false }); rect(S, 240, gy - 116, 10, 2, 'J'); m.leds.push([244, gy - 116, 'J', 1]); m.glows.push(['lamp', 226, gy - 124, 40, 40, 'always']);
+    bldg(S, 268, gy, 130, 180, { mt: 'TUVIJ', kind: 'concrete', shop: true, aw: ['T', '9'], sign: 'MART 24', sb: '1RTU', seed: 84 }, d, m);
+    bldg(S, 398, gy, 120, 170, { mt: 'ghijk', shop: true, aw: ['k', '9'], sign: 'FLOWERS', sb: '1cde', seed: 85 }, d, m);
+    bldg(S, 518, gy, 130, 196, { mt: 'xyzYD', kind: 'concrete', shop: true, aw: ['Y', 'z'], sign: 'ARCADE', sb: '0xyz', seed: 86, vsign: 'GAMES' }, d, m);
+    if (d < 2) for (let i = 0; i < 12; i++) { const x = 404 + i * 9; box(S, x, gy - 14, 7, 10, 'lmno', { grad: false }); K.clump(S, x + 3, gy - 18, 4, ['d', 'e', 'k', 'H'], i); }
+    // string lights
+    for (const y of [26, 50]) { const a = [0, y], b = [640, y + 6]; K.wire(S, a, b, 14); if (d < 3) for (let k = 8; k < 640; k += 22) { const yy = R(K.lerp(y, y + 6, k / 640) + Math.sin(k / 640 * Math.PI) * 14) + 2; px(S, k, yy, 'O'); m.leds.push([k, yy, 'OP'[k & 1], 1]); } }
+    sidewalk(S, gy, 16, 3); curb(S, gy + 14);
+    roadband(S, gy + 19, 50, d, 87); for (let x = 0; x < 640; x += 46) box(S, x + 10, gy + 42, 26, 3, '789A', { grad: false });
+    curb(S, gy + 69); sidewalk(S, gy + 74, 360 - gy - 74, 4);
+    for (const [x, leaf] of [[60, 'green'], [330, 'rose'], [580, 'green']]) { box(S, x - 20, 346, 40, 14, 'lmno'); K.tree(S, x, 346, 100, { leaf, seed: x, dmg: d, fl: leaf === 'rose' ? 'H' : null }); }
+    K.vending(S, 470, 352, '1def', d); if (d < 2) m.glows.push(['fridge', 468, 288, 34, 40, 'always']);
+    K.bench(S, 150, 350, 70);
+    if (d >= 2) { K.crater(S, 300, gy + 44, 90); K.car(S, 110, gy + 66, 120, { burnt: d >= 3, m: '6789' }); for (let i = 0; i < (d - 1) * 2; i++) K.corpse(S, 200 + i * 120, gy + 86 + (i & 1) * 10, 2, { seed: 811 + i, sheet: i === 1 }); }
+    m.motes.push([0, 0, 640, 260, 12]);
   },
-  hot: () => [{ id: 'bakery', x: 0, y: 70, w: 64, h: 90 }, { id: 'alley_in', x: 68, y: 74, w: 34, h: 50, go: 'alley' }, { id: 'store_in', x: 244, y: 70, w: 76, h: 90, go: 'store' }, { id: 'florist', x: 204, y: 84, w: 36, h: 40 }, { id: 'arcade', x: 186, y: 88, w: 18, h: 26 }, { id: 'books', x: 104, y: 86, w: 22, h: 26 }, { id: 'vending_m', x: 228, y: 136, w: 24, h: 40 }],
-  slots: [{ npc: 'baker', x: 44, y: 172, k: 2, dir: 'right' }],
-  crowd: [{ y: 118, k: 1, x0: 110, x1: 210 }, { y: 150, k: 2, x0: 60, x1: 260 }],
+  hot: () => [{ id: 'bakery', x: 0, y: 190, w: 150, h: 72 }, { id: 'alley_in', x: 222, y: 90, w: 46, h: 172, go: 'alley' }, { id: 'store_in', x: 268, y: 190, w: 130, h: 72, go: 'store' }, { id: 'florist', x: 398, y: 190, w: 120, h: 72 }, { id: 'arcade', x: 518, y: 190, w: 122, h: 72 }, { id: 'vending_m', x: 470, y: 290, w: 30, h: 62 }],
+  slots: [{ npc: 'baker', x: 90, y: 276, h: 96, dir: 'down' }],
+  crowd: [{ y: 276, h: 84, x0: 0, x1: 640 }, { y: 356, h: 112, x0: 0, x1: 640 }],
+  cars: [{ y: 308, len: 104, dir: 1, x0: -120, x1: 760, sp: 80 }],
   nav: { down: { to: 'junction', label: 'Central Crossing' }, left: { to: 'alley', label: 'Alley', check: true }, right: { to: 'store', label: 'Mart 24' } },
 };
+
+/* ---------------- Mart 24 ---------------- */
 V.store = {
-  scene: 'store', hy: 60,
+  scene: 'store', hy: 200,
   build(S, d, m) {
-    const rm = K.room(S, { b: [60, 30, 260, 112], vy: 76, wall: ['6', '7', '8', '9'], floor: ['6', '7', '8', '9'], ftype: 'tile', pat: 'stripe', skirt: 'T' }), empty = cd() >= 6 ? .92 : cd() >= 5 ? .7 : cd() >= 4 ? .45 : 0, dead = cd() >= 6;
-    for (const a of [.02, .3, .58]) { const f = K.rbox(S, rm, a, a + .26, 0, .72, 1, 1.15, ['7', '8', '9', '9']); rect(S, f[0] + 2, f[1] + 2, f[2] - 4, f[3] - 4, dead ? '1' : 'V'); for (let s = 0; s < 4; s++) for (let x = f[0] + 3; x < f[0] + f[2] - 3; x += 3) if (hash(x, s, a * 99) > empty) { rect(S, x, f[1] + 4 + R(s * f[3] / 4.4), 2, 6, 'TZ9do'[R(hash(s, x, 3) * 4)]); S.put(x, f[1] + 4 + R(s * f[3] / 4.4), '9'); } if (!dead) m.glows.push(['fridge', f[0], f[1], f[2], f[3], 'always']); }
-    const bd = K.rwall(rm, .87, .98, 0, .7); bevel(S, bd[0], bd[1], bd[2], bd[3], 'T', 'R', 'U'); bevel(S, bd[0] + 1, bd[1] + 5, bd[2] - 2, 8, '9', '4'); text(S, bd[0] + 2, bd[1] + 7, 'STAFF', 'Y');
-    for (const [a0, a1] of [[.06, .26], [.36, .56]]) for (let s = 2.4; s >= 1.4; s -= 1) { const sf = K.rbox(S, rm, a0, a1, 0, .5, s, s + .4, ['5', '7', '8', '9']); for (let k = 0; k < 3; k++) { const y = sf[1] + 2 + R(k * sf[3] / 3); hl(S, sf[0] + 1, y + R(sf[3] / 3) - 2, sf[2] - 2, '5'); for (let x = sf[0] + 2; x < sf[0] + sf[2] - 2; x += 3) if (hash(x, k, s * 9) > empty) { rect(S, x, y + 1, 2, R(sf[3] / 3) - 4, 'ZodTj9m'[R(hash(x, k, s) * 6)]); S.put(x, y + 1, '9'); } } }
-    const ct = K.rbox(S, rm, .68, 1.05, 0, .32, 1.8, 2.3, WOODISH()); bevel(S, ct[0] + ct[2] * .5, ct[1] - 12, 16, 12, '2', '0', '3'); rect(S, ct[0] + ct[2] * .5 + 3, ct[1] - 9, 10, 4, 'e');
-    const [lx, ly] = K.rp(rm, .5, 1, 1.5); bevel(S, lx - 20, ly, 40, 2, '9', '6'); if (!dead) m.glows.push(['lamp', R(lx) - 50, R(ly), 100, 40, 'always']);
-    if (d >= 2 || cd() >= 5) K.indamage(S, rm, Math.max(1, d - 1), 151);
+    const fy = 250, empty = cd() >= 6 ? .92 : cd() >= 5 ? .7 : cd() >= 4 ? .45 : 0, dead = cd() >= 6;
+    rect(S, 0, 0, 640, fy, '8'); wall(S, 0, 24, 640, fy - 24, '6789A', 'plaster'); rect(S, 0, 0, 640, 18, '3'); box(S, 0, 18, 640, 6, 'QTUV', { grad: false });
+    for (const x of [80, 260, 440]) { box(S, x, 22, 120, 4, '89AB', { grad: false }); if (!dead) m.glows.push(['lamp', x - 10, 10, 140, 60, 'always']); }
+    for (let i = 0; i < 4; i++) { const x = 20 + i * 104; box(S, x, 40, 100, 150, '0TUVI'); rect(S, x + 4, 44, 92, 142, dead ? '1' : 'V'); for (let s = 0; s < 4; s++) { hl(S, x + 4, 76 + s * 34, 92, '7'); for (let k = 0; k < 13; k++) if (hash(k, s, i * 9) > empty) box(S, x + 7 + k * 7, 52 + s * 34, 5, 22, ['1TUV', '1ijk', '6AB', '1def', '1nop'][(k + s + i) % 5], { grad: false }); } vl(S, x + 50, 44, 142, 'I'); if (!dead) m.glows.push(['fridge', x, 40, 100, 150, 'always']); }
+    box(S, 450, 60, 80, 150, 'QTUV'); K.sign(S, 456, 70, 68, 14, '6AB', 'r', 'STAFF'); rect(S, 518, 140, 4, 10, 'P');
+    rect(S, 0, fy, 640, 110, '8'); for (let y = fy; y < 360; y += 16) hl(S, 0, y, 640, '7'); for (let y = fy; y < 360; y += 16) for (let x = ((y - fy) / 16 & 1) * 16; x < 640; x += 32) { vl(S, x, y, 16, '7'); dfill(S, x + 1, y + 1, 15, 15, '8', '9', .5); } K.vshade(S, 0, fy + 40, 640, 70, 1.4);
+    box(S, 0, fy - 10, 640, 11, 'QTUV', { grad: false });
+    for (const [x, y, w, h] of [[30, 250, 180, 70], [230, 262, 180, 80]]) { box(S, x, y - h, w, h, '56789'); for (let s = 0; s < 3; s++) { const sy = y - h + 6 + s * R(h / 3); hl(S, x + 2, sy + R(h / 3) - 3, w - 4, '6'); for (let k = 0; k < (w - 8) / 7; k++) if (hash(k, s, x) > empty) { box(S, x + 5 + k * 7, sy + 2, 6, R(h / 3) - 7, ['1ijk', '1nop', '1TUV', '1def', '6AB'][(k * 3 + s) % 5], { grad: false }); } } ground(S, x, y + 1, w, 3); }
+    box(S, 440, 236, 200, 70, 'lmnop'); inset(S, 450, 248, 180, 48, 'lmno'); box(S, 440, 228, 200, 10, '789A', { grad: false }); box(S, 520, 196, 44, 32, '0123'); rect(S, 526, 202, 32, 10, 'e'); text(S, 528, 204, '24H', '0'); ground(S, 440, 307, 200, 3);
+    if (d >= 2 || cd() >= 5) { for (let i = 0; i < 6; i++) box(S, R(40 + hash(i, 1, 5) * 560), 320 + R(hash(i, 2, 5) * 30), 8, 5, ['1ijk', '1nop', '6AB'][i % 3], { grad: false }); for (let i = 0; i < 5; i++) K.crack(S, R(60 + hash(i, 3, 5) * 520), 30, 40, i); }
   },
-  hot: () => [{ id: 'register', x: 220, y: 100, w: 100, h: 50 }, { id: 'shelf1', x: 40, y: 90, w: 70, h: 60 }, { id: 'shelf2', x: 120, y: 90, w: 60, h: 60 }, { id: 'fridgecase', x: 66, y: 34, w: 156, h: 54 }, { id: 'backroom', x: 232, y: 52, w: 26, h: 58 }],
-  slots: [{ npc: 'park', x: 262, y: 118, k: 2, dir: 'left' }],
+  hot: () => [{ id: 'register', x: 440, y: 196, w: 200, h: 110 }, { id: 'shelf1', x: 30, y: 180, w: 180, h: 70 }, { id: 'shelf2', x: 230, y: 182, w: 180, h: 80 }, { id: 'fridgecase', x: 20, y: 40, w: 416, h: 150 }, { id: 'backroom', x: 450, y: 60, w: 80, h: 150 }],
+  slots: [{ npc: 'park', x: 590, y: 240, h: 106, dir: 'down' }],
   nav: { down: { to: 'market', label: 'Market Street' } },
 };
-function WOODISH() { return ['3', '4', '5', '6']; }
+
+/* ---------------- the alley ---------------- */
 V.alley = {
-  scene: 'alley', hy: 70, sky: true, key: () => (G.story.doorVisible() ? 'd' : '') + (G.state.meadow.gone ? 'g' : ''),
+  scene: 'alley', sky: true, hy: 120, key: () => (G.story.doorVisible() ? 'd' : '') + (G.state.meadow.gone ? 'g' : ''),
   build(S, d, m) {
-    K.sky(S, 60);
-    const rm = K.room(S, { b: [130, 36, 190, 112], vy: 76, wall: ['g', 'h', 'h', 'i'], floor: ['1', '2', '3', '4'], ftype: 'tile', pat: 'brick', skirt: '2' });
-    K.cutPoly(S, [K.rp(rm, 0, 1, 14), K.rp(rm, 1, 1, 14), K.rp(rm, 1, 1, 1), K.rp(rm, 0, 1, 1)]);
-    for (const [side, ch, dk] of [[0, 'h', 'g'], [1, 'g', '2']]) { const q = K.rside(rm, side, 1, 14, 0, 1); poly(S, q, ch); for (let y = 0; y < 180; y += 3) for (let x = 0; x < 320; x += 6) { const X = x + ((y / 3) & 1) * 3; if (S.key(X, y) === ch) hl(S, X, y + 2, 5, dk); } }
-    if (G.state.meadow.gone) { rect(S, 150, 70, 20, 40, 'i'); speck(S, 150, 70, 20, 40, 'h', .2, 8); }
-    poly(S, K.rside(rm, 0, 1.2, 1.25, 0, 1), '5'); for (const s of [1.5, 2.4]) poly(S, K.rside(rm, 1, s, s + .25, .55, .7), '7');
-    for (let k = 0; k < 6; k++) poly(S, K.rside(rm, 1, 1.3, 2.6, .72 + k * .04, .73 + k * .04), '0');
-    K.wire(S, K.rp(rm, 0, .95, 1.6), K.rp(rm, 1, .9, 2.2), 8, '0'); K.wire(S, K.rp(rm, 0, .85, 2.6), K.rp(rm, 1, .92, 1.4), 10, '0');
-    K.rbox(S, rm, .02, .4, 0, .28, 1.5, 2.1, ['a', 'b', 'c', 'd']); K.rbox(S, rm, 0, .42, .28, .32, 1.48, 2.12, ['a', 'b', 'c', 'c']);
-    for (const [a, s] of [[.7, 1.6], [.8, 2.4]]) { const [x, y] = K.rp(rm, a, 0, s); ell(S, R(x), R(y - 4 * s), R(6 * s), R(4 * s), '1'); ell(S, R(x - 2 * s), R(y - 6 * s), R(2 * s), R(s), '3'); }
-    for (const [a, s] of [[.5, 2.6], [.3, 1.3]]) { const [x, y] = K.rp(rm, a, 0, s); ell(S, R(x), R(y), R(14 * s), R(2 * s), 'R'); hl(S, R(x - 3 * s), R(y), R(6 * s), 'T'); m.water.push([R(x - 12 * s), R(y - 1), R(24 * s), 2]); }
-    const [lx, ly] = K.rp(rm, 1, .78, 1.9); rect(S, lx - 6, ly, 6, 3, '2'); m.leds.push([R(lx) - 4, R(ly) + 3, 'V', 1], [R(lx) - 3, R(ly) + 3, 'V', 1]); m.glows.push(['lamp', R(lx) - 20, R(ly), 30, 40, 'always']);
-    m.vines.push([132, 36, 14, 1.1, 1.2, 3], [138, 36, 9, 1, 3.1, 2], [184, 36, 16, 1.2, .4, 3], [176, 36, 7, 1, 4.4, 2], [20, 0, 26, 1.4, 2.2, 3], [300, 0, 30, 1.5, 5.1, 3]);
-    if (G.story.doorVisible()) { bevel(S, 148, 66, 24, 46, 'y', 'x', 'z'); bevel(S, 151, 70, 18, 18, 'x', 'x', 'y'); bevel(S, 151, 90, 18, 19, 'x', 'x', 'y'); rect(S, 166, 90, 2, 2, 'o'); hl(S, 147, 64, 26, 'g'); for (let i = 0; i < 12; i++) S.put(150 + hash(i, 1, 3) * 20, 108 + hash(i, 2, 3) * 3, 'ek9'[i % 3]); m.glows.push(['door', 140, 60, 40, 56, 'always']); }
-    if (d >= 2) { const [x, y] = K.rp(rm, .7, 0, 1.3); K.corpse(S, R(x), R(y), 2, { seed: 1601 }); }
-    m.motes.push([130, 40, 60, 70, 6]);
+    K.sky(S, 120);
+    // end wall (where the door appears), side walls as tall brick slabs with pipes, ground of wet asphalt
+    wall(S, 150, 40, 340, 230, 'ghijk', 'brick', 91); box(S, 146, 36, 348, 6, '1234', { grad: false });
+    if (G.state.meadow.gone) { wall(S, 272, 140, 96, 128, 'hijkH', 'brick', 92); }
+    for (const [x, w] of [[0, 150], [490, 150]]) { wall(S, x, 0, w, 280, 'ghij' + 'k', 'brick', x + 93); shade(S, x, 0, w, 280, -1, .5); vl(S, x === 0 ? 149 : 490, 0, 280, '0'); }
+    box(S, 120, 0, 10, 280, '2345', { grad: false }); for (let y = 30; y < 280; y += 50) box(S, 116, y, 18, 5, '1234', { grad: false });
+    box(S, 520, 80, 70, 46, '5789'); for (let k = 0; k < 6; k++) hl(S, 526, 88 + k * 6, 46, '6'); ell(S, 576, 103, 10, 10, '5'); box(S, 540, 180, 60, 40, '5789'); ell(S, 570, 200, 12, 12, '5');
+    for (let k = 0; k < 7; k++) hl(S, 500, 150 + k * 4, 120, '1'); vl(S, 500, 150, 26, '1'); vl(S, 618, 150, 26, '1');
+    K.wire(S, [0, 40], [640, 60], 30, '0'); K.wire(S, [0, 70], [640, 50], 24, '0');
+    rect(S, 0, 268, 640, 92, '2'); dfill(S, 0, 268, 640, 92, '2', '1', .2); for (let k = 0; k < 600; k++) px(S, hash(k, 1, 9) * 640, 268 + hash(k, 2, 9) * 92, hash(k, 3, 9) < .5 ? '3' : '1');
+    for (const [x, y, w] of [[200, 300, 120], [430, 330, 90], [60, 340, 70]]) { ell(S, x, y, w >> 1, 5, 'R'); ell(S, x - 6, y - 1, (w >> 1) - 14, 2, 'T'); m.water.push([x - (w >> 1) + 6, y - 2, w - 12, 4]); }
+    box(S, 40, 196, 120, 80, 'abcde'); box(S, 34, 188, 132, 12, 'abcd', { grad: false }); for (let x = 50; x < 150; x += 16) vl(S, x, 204, 64, 'b'); ground(S, 40, 277, 122, 3);
+    for (const [x, y] of [[480, 290], [540, 300]]) { rbox(S, x, y - 30, 44, 30, '0123', 8); hl(S, x + 10, y - 26, 14, '3'); }
+    const lx = 470, ly = 120; box(S, lx - 16, ly, 18, 6, '1234', { grad: false }); rect(S, lx - 14, ly + 6, 14, 2, 'J'); m.leds.push([lx - 8, ly + 7, 'J', 1], [lx - 12, ly + 7, 'J', 1]); m.glows.push(['lamp', lx - 50, ly, 80, 90, 'always']);
+    m.vines.push([150, 40, 30, 1.2, 1, 3], [168, 40, 20, 1, 2.2, 2], [470, 40, 34, 1.2, 4, 3], [452, 40, 16, 1, 5.1, 2], [6, 0, 50, 1.4, 2.6, 3], [620, 0, 60, 1.5, 3.3, 3]);
+    if (G.story.doorVisible()) { box(S, 276, 134, 88, 136, 'xyzY'); box(S, 284, 142, 72, 128, 'xyzYD'); inset(S, 292, 152, 56, 48, 'xyzY'); inset(S, 292, 208, 56, 54, 'xyzY'); ell(S, 344, 208, 3, 3, 'P'); for (let i = 0; i < 24; i++) px(S, 284 + hash(i, 1, 3) * 72, 266 + hash(i, 2, 3) * 4, 'fkBE'[i % 4]); m.glows.push(['door', 240, 110, 160, 180, 'always']); }
+    if (d >= 2) K.corpse(S, 380, 316, 2, { seed: 1601 });
+    m.motes.push([150, 40, 340, 230, 10]);
   },
-  hot: () => [{ id: 'dumpster', x: 0, y: 92, w: 110, h: 52 }, { id: 'mdoor', x: 146, y: 62, w: 28, h: 52, when: () => G.story.doorVisible() }],
+  hot: () => [{ id: 'dumpster', x: 34, y: 188, w: 132, h: 90 }, { id: 'mdoor', x: 276, y: 134, w: 88, h: 136, when: () => G.story.doorVisible() }],
   nav: { down: { to: 'market', label: 'Market Street' } },
 };
 })();

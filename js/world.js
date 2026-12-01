@@ -7,7 +7,7 @@ G.player = { x: 0, y: 0, dir: 'down', lock: 0, hidden: false, forcePose: null, p
   look() { return G.CH.look(G.looks.haneul, G.state.outfit); }, setPose(p, ms) { this.forcePose = p; if (ms) setTimeout(() => { if (this.forcePose === p) this.forcePose = null; }, ms); }, update() { }, draw() { } };
 
 G.world = (() => {
-  const U = G.U, K = PXK;
+  const U = G.U, K = PXK, R = Math.round;
   const W = { view: null, scene: null, transitioning: false, focus: null, dmg: 0, props: [], spots: [], hover: null, sel: -1, cars: [], walkers: [] };
   W.cellDamageFor = (cell) => { if (!cell) return 0; const md = (G.cfg.minDamage[Math.min(7, G.state.chapterDay)] || {})[cell] || 0; return U.clamp(Math.max(G.state.damage[cell] || 0, md), 0, 4); };
   W.cellOf = (sceneId) => { const g = G.cfg.grid.find(c => c.scenes.includes(sceneId)); return g ? g.id : null; };
@@ -65,7 +65,7 @@ G.world = (() => {
     const v = W.view; if (!v) return;
     if (v.cars && G.state.chapterDay < 4) for (const L of v.cars) {
       L.t = (L.t ?? Math.random() * 3) - dt;
-      if (L.t <= 0) { const panic = G.state.chapterDay === 3 && G.state.flags.hijack; L.t = (panic ? 1 : 2.5) + Math.random() * (panic ? 2 : 5); W.cars.push({ L, x: L.dir > 0 ? L.x0 - L.len : L.x1, ks: U.pick([['h', 'i', 'j', 'k'], ['R', 'T', 'U', 'V'], ['5', '7', '8', '9'], ['0', '2', '3', '4'], ['l', 'm', 'n', 'o'], ['b', 'c', 'd', 'e']]), sp: (panic ? 2 : 1) * (L.sp || 40) * (.8 + Math.random() * .4) }); if (panic && Math.random() < .4) G.audio.sfx.carHonk(); }
+      if (L.t <= 0) { const panic = G.state.chapterDay === 3 && G.state.flags.hijack; L.t = (panic ? 1 : 2.5) + Math.random() * (panic ? 2 : 5); W.cars.push({ L, x: L.dir > 0 ? L.x0 - L.len : L.x1, m: U.pick(['1ijk', '1TUV', '3789', '0234', '1nop', '1def', '2789']), sp: (panic ? 2 : 1) * (L.sp || 40) * (.8 + Math.random() * .4) }); if (panic && Math.random() < .4) G.audio.sfx.carHonk(); }
     }
     for (let i = W.cars.length - 1; i >= 0; i--) { const c = W.cars[i]; c.x += c.sp * c.L.dir * dt; if (c.x > c.L.x1 + 10 || c.x < c.L.x0 - c.L.len - 10) W.cars.splice(i, 1); }
     const want = v.crowd ? G.npcs.crowdCount(v.scene) : 0;
@@ -78,30 +78,30 @@ G.world = (() => {
   // ---------- programs called by G.PX.render ----------
   W.drawPeople = function (t) {
     const v = W.view, X = G.PX, F = X.F, ents = [];
-    for (const c of W.cars) ents.push({ y: c.L.y, draw: () => K.car(F, Math.round(c.x), c.L.y, c.L.len, { ks: c.ks, dir: c.L.dir }) });
+    for (const c of W.cars) ents.push({ y: c.L.y, draw: () => K.car(F, Math.round(c.x), c.L.y, c.L.len, { m: c.m, dir: c.L.dir }) });
     for (const n of G.npcs.active) {
       n._rect = null; if (n.generic) continue;
       const s = (v.slots || []).find(q => q.npc === n.id); if (!s) continue;
       ents.push({ y: s.y, draw: () => {
         if (n.cat) { n._rect = X.cat(s.x, s.y, s.k, t); return; }
         const sleep = n.beh === 'sleep' || s.pose === 'sleep', pose = sleep ? 'sleep' : s.pose || (n.beh === 'sit' ? 'sit' : n.beh === 'eat' ? 'eat' : n.beh === 'work' ? (Math.floor(t * 1.2) % 2 ? 'interact' : 'idle') : 'idle');
-        n._rect = X.figure(n.L, s.x, s.y, s.k, sleep ? 'down' : (s.dir || 'down'), pose, sleep ? 0 : Math.floor(t * 2) % 4);
-        if (sleep) n._rect = [s.x - 6 * s.k, s.y - 14 * s.k, 12 * s.k, 10 * s.k];
+        n._rect = X.figure(n.L, s.x, s.y, s.h, sleep ? 'down' : (s.dir || 'down'), pose, sleep ? 0 : Math.floor(t * 2) % 4);
+        if (sleep) n._rect = [s.x - R(s.h * .16), s.y - R(s.h * .3), R(s.h * .32), R(s.h * .3)];
       } });
     }
-    for (const w of W.walkers) ents.push({ y: w.b.y, draw: () => { if (w.b.k >= 1) X.figure(w.L, Math.round(w.x), w.b.y, w.b.k, w.dir > 0 ? 'right' : 'left', w.pause > 0 ? 'idle' : (w.beh === 'panic' ? 'run' : 'walk'), Math.floor(w.t * (w.beh === 'panic' ? 11 : 7)) % 4); else { const h = w.b.h || 7, x = Math.round(w.x); K.rect(F, x, w.b.y - h, 2, h * .55, 'i'); K.rect(F, x, w.b.y - h - 2, 2, 2, 'L'); K.vl(F, x + ((w.t * 6 | 0) & 1), w.b.y - h * .45, h * .45, '2'); } } });
+    for (const w of W.walkers) ents.push({ y: w.b.y, draw: () => X.figure(w.L, Math.round(w.x), w.b.y, w.b.h, w.dir > 0 ? 'right' : 'left', w.pause > 0 ? 'idle' : (w.beh === 'panic' ? 'run' : 'walk'), Math.floor(w.t * (w.beh === 'panic' ? 11 : 7)) % 4) });
     ents.sort((a, b) => a.y - b.y); for (const e of ents) e.draw();
   };
   W.drawOverlay = function (F, t) {
-    if (G.followers.has('cart')) { K.bevel(F, 92, 166, 136, 4, 'm', '1', 'n', 'l'); K.rect(F, 92, 168, 6, 12, 'l'); K.rect(F, 222, 168, 6, 12, 'l'); }
-    if (G.followers.has('mom')) G.PX.figure(G.looks.mom, 300, 196, 3, 'left', 'idle', 0);
-    if (W.view.id === 'bedroom_bed' && G.story.sleeping) { K.rect(F, 0, 0, 320, 180, '0'); K.hl(F, 0, 90 + Math.round(Math.sin(t) * 2), 320, '2'); }
+    if (G.followers.has('cart')) { K.box(F, 184, 332, 272, 8, 'lmno', { grad: false }); K.box(F, 184, 336, 12, 24, 'lmno', { grad: false }); K.box(F, 444, 336, 12, 24, 'lmno', { grad: false }); }
+    if (G.followers.has('mom')) G.PX.figure(G.looks.mom, 600, 400, 200, 'left', 'idle', 0);
+    if (W.view.id === 'bedroom_bed' && G.story.sleeping) { K.rect(F, 0, 0, 640, 360, '0'); K.hl(F, 0, 180 + Math.round(Math.sin(t) * 3), 640, '2'); }
   };
   // focus outline + hotspot hint dots are DOM (crisp at any scale)
   W.drawFocus = function () {
     const el = document.getElementById('focus'), f = G.ui.canMove() ? W.findFocus() : null;
     if (!f) { el.style.display = 'none'; return; }
-    const [x, y, w, h] = W.rectOf(f); Object.assign(el.style, { display: 'block', left: x / 3.2 + '%', top: y / 1.8 + '%', width: w / 3.2 + '%', height: h / 1.8 + '%' });
+    const [x, y, w, h] = W.rectOf(f); Object.assign(el.style, { display: 'block', left: x / K.W * 100 + '%', top: y / K.H * 100 + '%', width: w / K.W * 100 + '%', height: h / K.H * 100 + '%' });
   };
   W.draw = () => { };
   return W;
