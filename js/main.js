@@ -10,13 +10,13 @@
     G.state = s; G.ui.hideTitle();
     G.story.sleeping = false; G.story.awaitGetUp = false; G.story.busy = false;
     G.player.hidden = false; G.player.forcePose = null; G.player.lock = 0; G.clock.paused = 0;
-    G.world.load(s.scene, s.px, s.py, s.dir);
-    G.followers.arrive(s.px, s.py);
-    if (!s.flags.awake && s.scene === 'bedroom') { G.story.sleeping = true; G.player.hidden = true; G.player.x = 23; G.player.y = 60; }
+    G.world.load(s.view || s.scene);
+    if (!s.flags.awake && s.scene === 'bedroom') { G.story.sleeping = true; G.world.load('bedroom_bed'); }
     if (s.scene === 'meadow') s.meadow.inside = true;
     G.ui.refreshHud();
     G.ui.fade(0, 600);
   };
+  G.retry = () => { const s = G.save.loadSafe() || G.save.loadCheckpoint(); if (!s) return G.toTitle(); s.ending = null; G.state = null; G.applyLoaded(s); G.ui.layout(); G.ui.toast('You made it out this time. Watch the grid.'); };
   G.continueGame = () => { const s = G.save.load(); if (!s) return G.newGame(); G.applyLoaded(s); };
   G.loadCheckpoint = () => { const s = G.save.loadCheckpoint(); if (!s) return G.toTitle(); s.ending = null; G.applyLoaded(s); G.saveNow(); };
   G.toTitle = () => { G.phone.close(); G.ui.closeAll(); G.state = null; G.ui.fade(0, 10); G.ui.title(); G.audio.setMusic('none'); G.audio.setAmb('none'); };
@@ -36,9 +36,9 @@
       f.momDead = true; f.momDeathT = s.t; s.cd.random = true; s.meadow = { open: true, deadline: s.t + 1440, inside: false, exited: false, gone: false, buried: false };
       s.chapterDay = 6; G.quests.start('burial', true); G.quests.step('burial', 'shovel', true); G.quests.step('burial', 'cart', true);
       s.inv.push('shovel'); f.shovel = true; f.cartTaken = true; s.followers = ['cart']; s.outfit = 'coat';
-      G.world.load('alley', 80, 380, 'up'); G.followers.arrive(80, 380); G.ui.refreshHud(); return;
+      G.world.load('alley'); G.ui.refreshHud(); return;
     }
-    if (d === 7) { s.chapterDay = 7; s.outfit = 'coat'; G.quests.start('escape', true); G.world.load('school', 60, 120, 'down'); G.ui.refreshHud(); return; }
+    if (d === 7) { s.chapterDay = 7; s.outfit = 'coat'; G.quests.start('escape', true); G.world.load('school'); G.ui.refreshHud(); return; }
     G.story.startDay(d, true);
   };
 
@@ -51,8 +51,7 @@
         if (!G.ui.paused) {
           if (dm > 0) G.countdown.advance(dm);
           G.dlg.update(dt);
-          G.player.update(dt); G.followers.update(dt); G.npcs.update(dt);
-          G.world.checkExits();
+          G.npcs.update(dt); G.world.update(dt);
           G.env.update(dt, G.world.scene); G.R.updateParticles(dt, G.time);
           G.cam.update(dt);
           G.story.update(dt, dm); G.ypt.update(dt, dm); G.phone.update(dt, dm); G.quests.update();

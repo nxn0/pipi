@@ -2,7 +2,7 @@
 G.ui = (() => {
   const U = G.U, el = U.el;
   const UI = { panel: null, paused: false, hudT: 0, lastPrompt: '', fading: false };
-  UI.canMove = () => !G.dlg.active && !UI.panel && !G.phone.isOpen && !UI.paused && !G.world.transitioning && !G.story.busy && !UI.holding && !G.story.sleeping && !G.story.awaitGetUp && G.state && !G.state.ending;
+  UI.canMove = () => !!G.world.view && !G.dlg.active && !UI.panel && !G.phone.isOpen && !UI.paused && !G.world.transitioning && !G.story.busy && !UI.holding && !G.story.sleeping && !G.story.awaitGetUp && G.state && !G.state.ending;
 
   // ---------- fades / flashes / cards ----------
   UI.fade = (v, ms = 300) => new Promise(res => {
@@ -56,7 +56,10 @@ G.ui = (() => {
     const s = G.state; if (!s) return;
     el('hud-time').textContent = G.clock.str();
     el('hud-day').textContent = 'DAY ' + G.clock.day();
-    if (s.cd.active) { const t = el('hud-cd-time'); t.textContent = U.fmtCd(s.cd.remaining); el('hud-cd').classList.toggle('low', s.cd.remaining < 15); }
+    if (s.cd.active) { const t = el('hud-cd-time'); t.textContent = U.fmtCd(s.cd.remaining); el('hud-cd').classList.toggle('low', s.cd.remaining < 15);
+      const here = G.world.cellHere(), danger = !s.meadow.inside && here && s.cd.possible.includes(here);
+      el('hud-cd').classList.toggle('danger', !!danger); el('hud-cd').querySelector('.lbl').textContent = danger ? 'YOU ARE IN A MARKED ZONE' : 'NEXT';
+      if (danger && s.cd.remaining < 20 && UI._warned !== s.cd.count) { UI._warned = s.cd.count; UI.toast('Your zone (' + here + ') is on the grid. Move to another district!', 'danger'); G.audio.sfx.heartbeat(); } }
     el('hud-hunger').firstElementChild.style.width = s.hunger + '%'; el('hud-thirst').firstElementChild.style.width = s.thirst + '%';
     if (s.meadow.inside && s.meadow.deadline) { el('hud-day').textContent = 'DAY ' + G.clock.day() + ' · ☼'; }
     if (G.quests.active('burial') && s.meadow.deadline && !s.meadow.gone && !G.story.sleeping) {
@@ -65,13 +68,13 @@ G.ui = (() => {
   };
   UI.prompt = () => {
     let txt = '';
-    if (UI.canMove()) { const f = G.world.findFocus(); if (f) txt = G.story.label(f.id, f); }
+    if (UI.canMove()) { const f = G.world.findFocus(); if (f) txt = f.go ? 'Go: ' + (f.label || G.V[f.go].name || G.SCN[G.V[f.go].scene].name || 'Inside') : G.story.label(f.id, f); }
     else if ((G.story.sleeping || G.story.awaitGetUp) && !G.story.busy && !G.dlg.active) txt = G.story.sleepPrompt();
     else G.world.focus = null;
     if (txt !== UI.lastPrompt) { UI.lastPrompt = txt; el('hud-prompt').classList.toggle('hidden', !txt); el('hud-prompt-text').textContent = txt; el('tb-e').classList.toggle('glow', !!txt); }
   };
   UI.update = (dt) => {
-    UI.hudT -= dt; if (UI.hudT <= 0) { UI.hudT = 0.25; UI.tick(); }
+    UI.hudT -= dt; if (UI.hudT <= 0) { UI.hudT = 0.25; UI.tick(); const hideNav = UI.inTitle || !G.state || !!G.state.ending || G.story.sleeping || G.story.awaitGetUp; el('nav').classList.toggle('hidden', hideNav); el('touch').classList.toggle('hidden', !G.input.touch || UI.inTitle || !!(G.state && G.state.ending)); }
     UI.prompt();
   };
 
@@ -102,8 +105,27 @@ G.ui = (() => {
     if (I.pressed('journal')) { if (!G.phone.isOpen && !G.story.busy) { if (UI.panel === 'inv') UI.closePanel('inv'); G.journal.toggle(); } }
     if (UI.panel === 'inv') G.inv.key();
     if (UI.panel === 'journal') G.journal.key();
-    if (UI.canMove() && I.pressed('interact')) { const f = G.world.focus; if (f) { G.player.dir = faceDir(f); G.story.interact(f); } }
+    for (const k of ['up', 'down', 'left', 'right']) if (I.pressed('n_' + k) && UI.canMove()) G.world.navTo(k);
+    if (I.pressed('cycle') && UI.canMove()) G.world.cycle(1);
+    if (I.pressed('cyclePrev') && UI.canMove()) G.world.cycle(-1);
+    if (UI.canMove() && I.pressed('interact')) { const f = G.world.focus; if (f) G.world.activate(f); }
   };
+  // navigation arrows around the view
+  UI.nav = () => {
+    const v = G.world.view; const r = G.R.rect || { x: 0, y: 0, w: innerWidth, h: innerHeight };
+    for (const k of ['up', 'down', 'left', 'right']) {
+      const b = el('nav-' + k); const n = v && v.nav && v.nav[k]; const t = n && (typeof n === 'string' ? { to: n } : n);
+      const ok = t && (!t.when || t.when()) && G.state && !G.state.ending;
+      b.classList.toggle('hidden', !ok);
+      if (!ok) continue;
+      b.querySelector('span').textContent = t.label || (G.V[t.to] && (G.V[t.to].name || G.SCN[G.V[t.to].scene].name)) || '';
+      const pad = G.R.portrait ? [innerWidth * .3, Math.min(innerHeight - 150, r.y + r.h + (innerHeight - r.y - r.h) * .55)] : null;
+      const pos = pad ? { left: [pad[0] - 104, pad[1]], right: [pad[0] + 104, pad[1]], up: [pad[0], pad[1] - 30], down: [pad[0], pad[1] + 88] }[k]
+        : { left: [r.x + 6, r.y + r.h * .5], right: [r.x + r.w - 6, r.y + r.h * .5], up: [r.x + r.w * .5, r.y + r.h * .74], down: [r.x + r.w * .5, r.y + r.h - 6] }[k];
+      b.style.left = pos[0] + 'px'; b.style.top = pos[1] + 'px';
+    }
+  };
+  document.addEventListener('DOMContentLoaded', () => document.querySelectorAll('#nav button').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); G.audio.init(); if (UI.canMove()) G.world.navTo(b.dataset.n); })));
   function faceDir(f) {
     const p = G.player; const fx = f.drawEnt ? f.x : f.x + (f.w || 0) / 2, fy = f.drawEnt ? f.y : f.y + (f.h || 0) / 2;
     const dx = fx - p.x, dy = fy - p.y; if (Math.abs(dx) > Math.abs(dy) * 1.3) return dx > 0 ? 'right' : 'left'; return dy > 0 ? 'down' : 'up';
@@ -114,6 +136,7 @@ G.ui = (() => {
     const touch = G.input.touch;
     document.body.classList.toggle('touch', touch);
     el('touch').classList.toggle('hidden', !touch || UI.inTitle || !!(G.state && G.state.ending));
+    el('nav').classList.toggle('hidden', UI.inTitle || !G.state || !!G.state.ending); UI.nav && G.world && UI.nav();
     document.body.classList.toggle('portrait', window.innerHeight > window.innerWidth);
   };
   window.addEventListener('resize', () => UI.layout());
@@ -161,6 +184,11 @@ G.ui = (() => {
     el('hud-cd').onclick = () => { if (UI.canMove()) G.phone.open('ypt'); };
     el('hud-obj').onclick = () => { if (UI.canMove()) G.journal.toggle(); };
   };
+  UI.death = (cell) => new Promise(res => {
+    const b = el('fx-blood'); b.className = 'on';
+    UI.endCard('YOU DIED', `The blast tore through ${G.cfg.grid.find(g => g.id === cell).name}. You were inside the marked zone.`, [['Try again', () => { b.className = ''; G.retry(); }], ['Title screen', () => { b.className = ''; G.toTitle(); }]]);
+    res();
+  });
   UI.hideTitle = () => { UI.inTitle = false; el('title').classList.add('hidden'); el('hud').classList.remove('hidden'); UI.layout(); };
   return UI;
 })();

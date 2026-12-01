@@ -48,6 +48,8 @@ G.save = (() => {
     has: () => !!ls.get(KEY),
     clear: () => { ls.del(KEY); ls.del(CKEY); },
     checkpoint: s => write(s, CKEY),
+    safe: s => write(s, 'haneul_ch1_safe_v1'),
+    loadSafe: () => load('haneul_ch1_safe_v1'),
     loadCheckpoint: () => load(CKEY),
     hasCheckpoint: () => !!ls.get(CKEY),
     settings() { try { return Object.assign({}, settingsDefault, JSON.parse(ls.get(SKEY) || '{}')); } catch (e) { return { ...settingsDefault }; } },

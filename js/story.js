@@ -147,7 +147,7 @@ G.story = (() => {
       mommat: F('momDead') ? 'Mom' : 'Mom', mymat: 'Your mat', generator: 'Generator (charge phone)', radio: 'Radio', jug: 'Water jug', cart: 'Handcart',
       pharmacy: 'Pharmacy', dadcar: 'Car', bakery: 'Bakery', florist: 'Florist', arcade: 'Arcade', books: 'Bookshop', register: 'Counter', backroom: 'Back room',
       mdoor: 'Door', grave: S.graveState() === 'none' ? 'Dig here' : 'Grave', bigtree: 'Tree', pond_m: 'Pond', berries: 'Berries', flowers_m: 'Wildflowers', mdoor_exit: 'Door',
-      arch: 'Enter', arch_back: 'Go back', timetable: 'Timetable', board: 'Board the train', meibag: '...', northgate: 'Fence',
+      arch: 'Enter', arch_back: 'Go back', railing: 'Look at the city', timetable: 'Timetable', board: 'Board the train', meibag: '...', northgate: 'Fence',
       bwin: 'Window', photo_h: 'Photo', pphoto: 'Photo', meidesk: "Mei's desk", meibed: "Mei's bed",
       plush_b: 'Mr. Bun', bookshelf_b: 'Bookshelf', shoerack: 'Shoe rack', tub: 'Bathtub', washer: 'Washing machine', pdresser: 'Dresser', vanity: 'Vanity', pwardrobe: 'Wardrobe',
       toybox: 'Toy box', easel: 'Easel', drawing: 'Drawing', plush_m: 'Plushie', bench_r: 'Bench', bench_s: 'Bench', bench_st: 'Bench', pond_r: 'Pond', busstop: 'Bus stop', busstop_c: 'Bus stop',
@@ -517,6 +517,8 @@ G.story = (() => {
   H_.grave = (o, d) => S.burialStep();
   H_.mdoor_exit = () => S.leaveMeadow();
   // ---- station ----
+  H_.railing = () => { const i = S.skyIndex(); return look(...[['The whole city, all the way to the mountains. The river throws the light back at the sky.', 'Somewhere over there, Dad’s office. Somewhere over there, everyone.'], ['The river is orange, too.'], ['Smoke rises from three districts at once.'], ['Half the towers are gone. The river carries ash out to sea.'], ['The city is burning. You can feel the heat from here.'], ['Nothing on the far bank moves.'], ['Black water. Black sky. Little fires like candles.'], ['You can’t tell where the city ends and the sky begins.']][i]); };
+  H_.mailbox_ = null;
   H_.arch = () => cut(async () => { await G.ui.fade(1, 300); place(320, 168, 'up'); await G.ui.fade(0, 300); if (Q().active('escape')) Q().step('escape', 'train'); if (once('platformIntro')) await say(['The platform. An old train sits at the end of the line, lights on, engine ticking like a sleeping animal.', ['me', 'neutral', 'There’s no one here. The door is open.']]); });
   H_.arch_back = () => cut(async () => { await G.ui.fade(1, 300); place(320, 300, 'down'); await G.ui.fade(0, 300); });
   H_.timetable = () => look('NORTH LINE — 06:10 · 09:40 · 13:15 · 17:50', 'All services suspended.', 'Underneath, in marker: “ONE MORE. WHEN IT’S READY.”');
@@ -943,29 +945,37 @@ G.story = (() => {
       if (!Q().stepDone('escape', 'food')) { await say([['me', 'neutral', 'I have nothing to eat or drink. It could be a long way.'], ['me', 'neutral', 'The vending machine out front... or the Mart’s back room.']]); return; }
       const c = await G.dlg.choose('me', 'Board the train?', ['Board', 'Not yet']); if (c !== 0) return;
       Q().step('escape', 'board');
-      G.player.hidden = true; G.audio.sfx.door();
-      await U.wait(600);
+      G.audio.sfx.door();
+      await G.world.go('train_window', 0, 0, 0, { fadeMs: 900 });
+      await U.wait(400);
       await say(['The carriage is empty. The seats are green velvet, worn thin. It smells like old paper and summer.', F('mochiBoard') ? 'Mochi curls up on the seat beside you and starts to purr.' : 'You sit by the window.', ['me', 'sad', 'Mom. Dad. Mei.'], ['me', 'neutral', 'I’m going.']]);
       // the train departs
       G.audio.sfx.horn(); await U.wait(900);
-      st().ending = 'complete';
+      S.trainMoving = { t: 0, speed: 0 };
       G.audio.setMusic('ending');
-      S.trainMoving = { t: 0 };
-      G.cam.target = null;
-      await G.cam.panTo(330, 60, 1.5);
-      await U.wait(5200);
+      await U.wait(9000);
+      st().ending = 'complete';
       await G.ui.fade(1, 2000);
       S.trainMoving = null;
       G.save.clear();
-      G.ui.endCard('CHAPTER 1 COMPLETE', `Day ${G.clock.day()} · ${G.clock.str()} · ${st().stats.bombs} blasts · ${st().stats.steps} steps`, [['Title screen', () => G.toTitle()]], true);
+      G.ui.endCard('CHAPTER 1 COMPLETE', `Day ${G.clock.day()} · ${G.clock.str()} · survived ${st().stats.bombs} blasts · ${st().stats.deaths || 0} retries`, [['Title screen', () => G.toTitle()]], true);
     });
   };
+  S.trainZ = 0;
   S.updateTrain = function (dt) {
     const tm = S.trainMoving; if (!tm) return;
-    tm.t += dt; const sp = Math.min(120, tm.t * tm.t * 8);
-    for (const p of G.world.props) if (['carriage', 'loco'].includes(p.k)) { p.x += sp * dt; p.base = p.y + p.D.h; }
-    if (Math.random() < dt * 8) { const lo = G.world.props.find(p => p.k === 'loco'); if (lo) G.R.spawn({ x: lo.x + 64, y: lo.y, type: 'smoke', col: '#6a6060', vx: -20 - sp * .3, vy: -14, life: 3, s: 2, fg: true }); }
-    tm.chug = (tm.chug || 0) - dt * (1 + sp / 30); if (tm.chug <= 0) { tm.chug = .5; G.audio.sfx.chug(tm.n = (tm.n || 0) + 1); }
+    tm.t += dt; tm.speed = Math.min(1, tm.t / 8);
+    tm.chug = (tm.chug || 0) - dt * (1 + tm.speed * 4); if (tm.chug <= 0) { tm.chug = .5; G.audio.sfx.chug(tm.n = (tm.n || 0) + 1); }
+  };
+  S.onEnterView = function (vid) {
+    if (vid === 'platform' && Q().active('escape')) { Q().step('escape', 'train'); if (once('platformIntro')) setTimeout(() => cut(async () => { await say(['The platform. An old train waits at the end of the line, lights on, engine ticking like a sleeping animal.', ['me', 'neutral', 'There’s no one here. The door is open.']]); }), 700); }
+    if (vid === 'bridge' && once('bridgeIntro')) setTimeout(() => cut(async () => { await say([S.skyIndex() === 0 ? ['me', 'happy', 'Dad used to stop the car here so Mei could wave at the river.'] : ['me', 'sad', 'From up here you can see everything that’s gone.']]); }), 700);
+  };
+  S.die = function (cell) {
+    if (st().ending) return;
+    st().ending = 'dead'; S.busy = false; try { const sv = G.save.loadSafe(); if (sv) { sv.stats.deaths = (sv.stats.deaths || 0) + 1; G.save.safe(sv); } } catch (e) { } G.phone.close(); G.ui.closeAll(); G.dlg.active = false; document.getElementById('dlg').classList.add('hidden');
+    G.audio.sfx.boom(true); G.cam.doShake(10, 1.5); G.ui.flash(); G.audio.setMusic('none');
+    setTimeout(() => { G.audio.sfx.heartbeat(); G.ui.death(cell); }, 1300);
   };
 
   // ================= update =================
@@ -985,7 +995,7 @@ G.story = (() => {
     }
     if (d === 5) S.dadTimeline();
     if (d === 3 && !F('hijack') && !F('hijackPending') && H() >= 12) { set('hijackPending'); G.audio.sfx.buzz(); toast('Your phone buzzes. And buzzes. And buzzes.', 'msg'); setTimeout(() => G.phone.open('ypt'), 900); }
-    if (d === 5 && G.state.scene === 'home' && Q().stepDone('dad5', 'find') && !F('houseHit') && G.npcs.get('mom')) { const m = G.npcs.get('mom'); if (Math.hypot(m.x - G.player.x, m.y - G.player.y) < 60) S.momHomeD5(); }
+    if (d === 5 && G.state.scene === 'home' && Q().stepDone('dad5', 'find') && !F('houseHit') && G.npcs.get('mom')) S.momHomeD5();
     if (d === 5 && F('houseHit') && Q().active('shelter5') && !Q().stepDone('shelter5', 'help') && G.state.scene === 'home') { S.helpMom(); }
     if (F('momDead')) S.meadowCheck();
     // pass out at 2AM

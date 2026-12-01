@@ -4,18 +4,32 @@ G.input = (() => {
   let joy = { x: 0, y: 0, id: null, cx: 0, cy: 0 }, touchRun = false, holdE = false, isTouch = false;
   const map = {
     KeyE: 'interact', Enter: 'interact', Space: 'interact', KeyI: 'inv', KeyJ: 'journal', KeyF: 'phone', Escape: 'pause', KeyP: 'pause',
-    Tab: 'inv',
+    Tab: 'cycle', KeyQ: 'cyclePrev', KeyW: 'n_up', ArrowUp: 'n_up', KeyS: 'n_down', ArrowDown: 'n_down', KeyA: 'n_left', ArrowLeft: 'n_left', KeyD: 'n_right', ArrowRight: 'n_right',
   };
   window.addEventListener('keydown', e => {
     if (e.target && (e.target.tagName === 'INPUT' && e.target.type === 'text')) { if (e.code === 'Escape') e.target.blur(); return; }
     G.audio.init();
     if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Tab'].includes(e.code)) e.preventDefault();
-    if (!keys.has(e.code) && map[e.code]) edges.add(map[e.code]);
+    if (!keys.has(e.code) && map[e.code]) edges.add(e.code === 'Tab' && e.shiftKey ? 'cyclePrev' : map[e.code]);
     keys.add(e.code);
   });
   window.addEventListener('keyup', e => keys.delete(e.code));
   window.addEventListener('blur', () => keys.clear());
 
+  function setupPointer() {
+    const cv = G.R.cv;
+    const toView = e => { const r = G.R.rect; return [(e.clientX - r.x) / r.w * 320, (e.clientY - r.y) / r.h * 180]; };
+    cv.addEventListener('pointermove', e => { if (!G.state || !G.world.view) return; const [x, y] = toView(e); G.world.hover = G.world.hitTest(x, y); cv.style.cursor = G.world.hover ? 'pointer' : 'default'; });
+    cv.addEventListener('pointerleave', () => { if (G.world) G.world.hover = null; });
+    cv.addEventListener('pointerdown', e => {
+      G.audio.init(); if (!G.state || !G.world.view) return;
+      if (G.dlg.active) { edges.add('interact'); return; }
+      if ((G.story.sleeping || G.story.awaitGetUp)) { edges.add('interact'); return; }
+      if (!G.ui.canMove()) return;
+      const [x, y] = toView(e); const o = G.world.hitTest(x, y);
+      if (o) { G.world.hover = o; G.world.focus = o; G.world.activate(o); }
+    });
+  }
   function setupTouch() {
     const j = G.U.el('joy'), knob = G.U.el('joy-knob');
     const start = e => {
@@ -44,7 +58,6 @@ G.input = (() => {
       b.addEventListener('mouseup', () => onUp && onUp());
     };
     btn('tb-e', 'interact', () => holdE = true, () => holdE = false);
-    btn('tb-run', null, () => { touchRun = !touchRun; G.U.el('tb-run').classList.toggle('lock', touchRun); });
     btn('tb-phone', 'phone'); btn('tb-inv', 'inv'); btn('tb-jr', 'journal'); btn('tb-pause', 'pause');
   }
   function detectTouch() {
@@ -53,7 +66,7 @@ G.input = (() => {
     window.addEventListener('keydown', () => { if (isTouch && !matchMedia('(pointer:coarse)').matches) { isTouch = false; G.ui && G.ui.layout(); } }, { once: true });
   }
   return {
-    init() { setupTouch(); detectTouch(); },
+    init() { setupTouch(); setupPointer(); detectTouch(); },
     get touch() { return isTouch; },
     axis() {
       let x = 0, y = 0;

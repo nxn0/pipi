@@ -7,17 +7,16 @@ G.R = (() => {
   R.mk = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, w | 0); c.height = Math.max(1, h | 0); const x = c.getContext('2d'); x.imageSmoothingEnabled = false; return [c, x]; };
 
   R.resize = function () {
-    const iw = window.innerWidth, ih = window.innerHeight;
-    const short = Math.min(iw, ih);
-    const target = short < 500 ? 190 : 216;
-    const scale = Math.max(1, Math.round(short / target));
-    this.scale = scale; this.W = Math.ceil(iw / scale); this.H = Math.ceil(ih / scale);
-    this.cv.width = this.W; this.cv.height = this.H;
-    this.cv.style.width = this.W * scale + 'px'; this.cv.style.height = this.H * scale + 'px';
+    const iw = window.innerWidth, ih = window.innerHeight, portrait = ih > iw * 1.05;
+    this.W = 320; this.H = 180; this.cv.width = 320; this.cv.height = 180;
+    let s = Math.min(iw / 320, (portrait ? ih * .6 : ih) / 180); const si = Math.floor(s); if (!portrait && si >= 1 && si / s > .8) s = si;
+    const w = 320 * s, h = 180 * s, x = (iw - w) / 2, y = portrait ? Math.max(104, ih * .13) : (ih - h) / 2;
+    Object.assign(this.cv.style, { width: w + 'px', height: h + 'px', left: x + 'px', top: y + 'px' });
+    this.scale = s; this.rect = { x, y, w, h }; this.portrait = portrait;
     this.light.width = this.W; this.light.height = this.H;
     this.ctx.imageSmoothingEnabled = false;
     this._vig = null;
-    document.documentElement.style.setProperty('--px', scale + 'px');
+    document.documentElement.style.setProperty('--px', s + 'px'); if (G.ui && G.ui.nav && G.world && G.world.view) G.ui.nav();
   };
 
   // cached radial glow sprites

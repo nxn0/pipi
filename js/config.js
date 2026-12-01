@@ -68,7 +68,7 @@ G.cfg = {
     { id: 'A3', name: 'RIVERSIDE', scenes: [] },
     { id: 'B1', name: 'MARKET ST.', scenes: ['shops', 'store', 'alley'] },
     { id: 'B2', name: 'CENTRAL X', scenes: ['city'] },
-    { id: 'B3', name: 'OLD BRIDGE', scenes: [] },
+    { id: 'B3', name: 'OLD BRIDGE', scenes: ['bridge'] },
     { id: 'C1', name: 'NORTH LINE', scenes: ['station'] },
     { id: 'C2', name: 'WORKS', scenes: [] },
     { id: 'C3', name: 'HARBOR', scenes: [] },

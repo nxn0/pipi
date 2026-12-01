@@ -275,3 +275,26 @@ body.portrait.touch #hud-prompt { bottom: 210px; }
 @keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
 @keyframes fadeout { from { opacity: 1; } to { opacity: 0; } }
 @keyframes glow { 50% { text-shadow: 0 0 18px rgba(255,220,150,.7); } }
+
+/* ---------------- First-person view ---------------- */
+#game { position: absolute; box-shadow: 0 0 0 1px #000, 0 0 40px rgba(0,0,0,.6); }
+#nav { position: absolute; inset: 0; pointer-events: none; z-index: 12; }
+#nav button { position: absolute; pointer-events: auto; transform: translate(-50%, -50%); background: rgba(14, 12, 20, .55); color: #fff6d8; border: 0; padding: 6px 8px; font-size: 11px; display: flex; align-items: center; gap: 6px; letter-spacing: 1px; box-shadow: 0 0 0 2px rgba(0,0,0,.6); opacity: .75; transition: opacity .15s, background .15s; white-space: nowrap; }
+#nav button:hover { opacity: 1; background: rgba(255, 207, 106, .9); color: #1a1208; }
+#nav button b { font-size: 14px; }
+#nav-left { transform: translate(0, -50%) !important; } #nav-right { transform: translate(-100%, -50%) !important; } #nav-down { transform: translate(-50%, -100%) !important; }
+#nav-up span, #nav-down span { max-width: 160px; overflow: hidden; text-overflow: ellipsis; }
+#fx-blood { position: absolute; inset: 0; pointer-events: none; z-index: 32; opacity: 0; background: radial-gradient(ellipse at center, rgba(120,0,0,.2) 30%, rgba(90,0,0,.9) 100%); transition: opacity 1.2s; }
+#fx-blood.on { opacity: 1; }
+#card.end:not(.complete) #card-a { color: #e8504a; text-shadow: 0 0 20px rgba(200,0,0,.5); }
+#hud-cd.danger { background: rgba(110, 4, 8, .95); animation: pulse .6s infinite; }
+#hud-cd.danger .lbl { color: #fff; }
+.toast.danger { border-left: 4px solid #e8504a; background: rgba(60, 6, 8, .95); }
+#joy, #tb-run { display: none !important; }
+body.touch #nav button { opacity: .9; padding: 9px 10px; font-size: 12px; }
+body.touch #nav button b { font-size: 18px; }
+body.portrait #tbtns { bottom: 30px; }
+body.portrait #dlg { bottom: auto; top: calc(13vh + 62vw + 16px); }
+body.portrait #hud-loc { top: calc(13vh + 30vw); }
+body.portrait #hud-prompt { top: calc(13vh + 56vw + 16px); bottom: auto; }
+@media (max-width: 560px) { #nav button span { display: none; } }
