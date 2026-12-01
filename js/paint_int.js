@@ -6,7 +6,7 @@
     const W = P.W, H = P.H;
     const rm = { vx: o.vx ?? 160, vy: o.vy ?? 82, bx0: o.b[0], by0: o.b[1], bx1: o.b[2], by1: o.b[3] };
     const p = (a, h, s) => P.rp(rm, a, h, s);
-    const smax = 4;
+    const smax = 14;
     const wallR = P.ramp(o.wall || '#e8d8c0'), floorR = P.ramp(o.floor || '#a8744a');
     // ceiling
     P.fill(c, [p(0, 1, smax), p(1, 1, smax), p(1, 1, 1), p(0, 1, 1)], o.ceil || U.shade(o.wall || '#e8d8c0', -.25));

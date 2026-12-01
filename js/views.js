@@ -730,7 +730,7 @@
       P.grass(c, 0, 108, W, 180, { seed: 21, R: MEAD.leaf, flowers: .035, dens: .45, tall: 9 });
       // giant canopy fills the top; trunk at left-centre
       const B = P.R.bark; for (let y = 40; y < 150; y++) { const w = 22 + Math.max(0, (y - 120)) * .9; r(c, 112 - w / 2, y, w, 1, B[2]); r(c, 112 - w / 2, y, w * .3, 1, B[1]); r(c, 112 + w * .15, y, w * .2, 1, B[4]); }
-      for (const [x0, y0, x1, y1] of [[112, 70, 40, 30], [112, 60, 200, 20], [112, 90, 260, 50], [112, 80, 10, 70]]) P.line(c, x0, y0, x1, y1, B[2], 4);
+      for (const [x0, y0, x1, y1] of [[112, 70, 76, 40], [112, 60, 150, 34], [112, 84, 168, 52], [112, 80, 70, 56]]) P.line(c, x0, y0, x1, y1, B[2], 3);
       const rng = U.rng(31); for (let i = 0; i < 46; i++) P.blob(c, rng() * W, rng() * 50 - 6, 10 + rng() * 14, MEAD.leaf, rng);
       for (let i = 0; i < 160; i++) P.px(c, rng() * W, 50 + rng() * 6, MEAD.leaf[1]);
       // roots
