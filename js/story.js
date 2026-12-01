@@ -63,6 +63,7 @@ G.story = (() => {
   };
   S.startDay = async function (d, first) {
     const s = st(); s.chapterDay = d; set('awake', false);
+    for (const id of s.questOrder) { const q = s.quests[id], def = Q().defs[id]; if (!q || q.state !== 'active') continue; if (def.type === 'main' || def.type === 'timed' || (d >= 4 && ['mochi', 'flowers', 'clip', 'library', 'study'].includes(id))) q.state = 'dropped'; }
     G.ypt && (s.ypt.studyToday = 0);
     S.sleeping = true;
     G.player.hidden = false; G.player.forcePose = null;
@@ -202,7 +203,7 @@ G.story = (() => {
     }
     if (id === 'schoolyard' && d === 3 && F('hijack')) Q().step('flee', 'escape');
     if (id === 'residential' && d === 3 && F('hijack')) Q().step('flee', 'escape');
-    if (id === 'residential' && d === 4 && Q().stepDone('mei4', 'note') && !F('meiAftermath')) { G.countdown.force('A2', 6 + Math.random() * 4); }
+    if (id === 'residential' && d === 4 && Q().stepDone('mei4', 'note') && !F('meiAftermath')) { G.countdown.force('A2', 4 + Math.random() * 2); }
     if (id === 'schoolyard' && d === 4 && F('meiAftermath') && !F('meiYardSeen')) { set('meiYardSeen'); cut(async () => { await say([['me', 'scared', 'No. No no no—'], 'Smoke pours from the east wing. Rescuers in orange vests move through the dust.', ['rescuer', 'neutral', 'Stay back! This area isn’t safe!']]); }); }
     if (id === 'city' && d === 5 && F('dadLost') && !F('cityD5')) { set('cityD5'); cut(async () => { await say([['me', 'scared', 'Central Crossing... it’s burning.'], ['me', 'scared', 'Dad said he was coming this way. DAD!']]); }); }
     if (id === 'school' && G.followers.has('mom')) S.arriveShelter();

@@ -110,7 +110,7 @@ G.ui = (() => {
   UI.layout = () => {
     const touch = G.input.touch;
     document.body.classList.toggle('touch', touch);
-    el('touch').classList.toggle('hidden', !touch || !G.state || !!G.state.ending || UI.inTitle);
+    el('touch').classList.toggle('hidden', !touch || UI.inTitle || !!(G.state && G.state.ending));
     document.body.classList.toggle('portrait', window.innerHeight > window.innerWidth);
   };
   window.addEventListener('resize', () => UI.layout());
