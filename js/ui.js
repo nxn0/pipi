@@ -59,6 +59,9 @@ G.ui = (() => {
     if (s.cd.active) { const t = el('hud-cd-time'); t.textContent = U.fmtCd(s.cd.remaining); el('hud-cd').classList.toggle('low', s.cd.remaining < 15); }
     el('hud-hunger').firstElementChild.style.width = s.hunger + '%'; el('hud-thirst').firstElementChild.style.width = s.thirst + '%';
     if (s.meadow.inside && s.meadow.deadline) { el('hud-day').textContent = 'DAY ' + G.clock.day() + ' · ☼'; }
+    if (G.quests.active('burial') && s.meadow.deadline && !s.meadow.gone && !G.story.sleeping) {
+      const q = G.quests.current(); if (q && q.id === 'burial') el('hud-obj-text').textContent = q.text + '  (door: ' + U.fmtTime(s.meadow.deadline - s.t).replace(':', 'h') + 'm left)';
+    }
   };
   UI.prompt = () => {
     let txt = '';

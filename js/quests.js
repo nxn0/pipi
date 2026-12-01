@@ -1,17 +1,17 @@
 // Quest system: main / side / timed quests with steps and deadlines.
 G.quests = (() => {
   const Q = {};
-  const R = [['wake', 'Wake up'], ['getup', 'Get out of bed'], ['makebed', 'Make the bed'], ['brush', 'Brush your teeth'], ['breakfast', 'Eat breakfast'], ['dress', 'Get dressed in school uniform'], ['pack', 'Pack your school bag'], ['phone', 'Check your phone'], ['leave', 'Leave home']];
+  const R = [['wake', 'Wake up'], ['getup', 'Get out of bed'], ['makebed', 'Make the bed'], ['brush', 'Brush your teeth'], ['breakfast', 'Eat breakfast'], ['dress', 'Get dressed in school uniform'], ['pack', 'Pack your school bag'], ['phone', 'Check your phone [F]'], ['leave', 'Leave home']];
   const defs = {
     morning1: { title: 'A Normal Morning', type: 'main', steps: R },
     school1: { title: 'School Day', type: 'main', steps: [['walk', 'Walk to school'], ['class', 'Attend classes (your desk, 2-B)'], ['friends', 'Meet Jiwoo and Minjun in the yard']] },
-    evening1: { title: 'Evening', type: 'main', steps: [['return', 'Return home'], ['homework', 'Complete your homework (desk)'], ['message', 'Message your family'], ['sleep', 'Go to sleep']] },
+    evening1: { title: 'Evening', type: 'main', steps: [['return', 'Return home'], ['homework', 'Complete your homework (desk)'], ['message', 'Message your family [F → Messages]'], ['sleep', 'Go to sleep']] },
     morning2: { title: 'Another Morning', type: 'main', steps: R },
     school2: { title: 'School Day', type: 'main', steps: [['walk', 'Walk to school'], ['class', 'Attend classes (your desk, 2-B)'], ['friends', 'Meet your friends after class']] },
-    evening2: { title: 'Evening', type: 'main', steps: [['return', 'Return home'], ['homework', 'Complete your homework (desk)'], ['message', 'Message your family'], ['sleep', 'Go to sleep']] },
+    evening2: { title: 'Evening', type: 'main', steps: [['return', 'Return home'], ['homework', 'Complete your homework (desk)'], ['message', 'Message your family [F → Messages]'], ['sleep', 'Go to sleep']] },
     morning3: { title: 'Wednesday', type: 'main', steps: [['wake', 'Wake up'], ['getup', 'Get out of bed'], ['brush', 'Brush your teeth'], ['breakfast', 'Eat breakfast'], ['dress', 'Get dressed'], ['pack', 'Pack your bag'], ['leave', 'Leave home']] },
     school3: { title: 'School Day', type: 'main', steps: [['walk', 'Walk to school'], ['class', 'Attend classes']] },
-    flee: { title: 'The Countdown', type: 'main', steps: [['escape', 'Get out of the school'], ['contact', 'Contact your family (Messages)'], ['home', 'Get home'], ['family', 'Find Mom and Mei'], ['sleep', 'Stay inside. Sleep after dark']] },
+    flee: { title: 'The Countdown', type: 'main', steps: [['escape', 'Get out of the school'], ['contact', 'Contact your family [F → Messages]'], ['home', 'Get home'], ['family', 'Find Mom and Mei'], ['sleep', 'Stay inside. Sleep after dark']] },
     mei4: { title: 'Mei', type: 'main', steps: [['wake', 'Wake up'], ['note', "Check Mei's room"], ['search', 'Find Mei at the school'], ['tell', 'Go home to Mom and Dad'], ['sleep', 'Sleep']] },
     supplies4: { title: 'Food and Water', type: 'main', steps: [['food', 'Get food from Mart 24 (Market St.)'], ['water', 'Get bottled water']] },
     dad5: { title: 'Dad', type: 'main', steps: [['wake', 'Wake up'], ['contact', 'Message Dad'], ['wait', 'Look after Mom until Dad is back'], ['find', 'Look for Dad near Central Crossing'], ['home', 'Go home to Mom']] },

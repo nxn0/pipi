@@ -149,6 +149,9 @@ G.story = (() => {
       mdoor: 'Door', grave: S.graveState() === 'none' ? 'Dig here' : 'Grave', bigtree: 'Tree', pond_m: 'Pond', berries: 'Berries', flowers_m: 'Wildflowers', mdoor_exit: 'Door',
       arch: 'Enter', arch_back: 'Go back', timetable: 'Timetable', board: 'Board the train', meibag: '...', northgate: 'Fence',
       bwin: 'Window', photo_h: 'Photo', pphoto: 'Photo', meidesk: "Mei's desk", meibed: "Mei's bed",
+      plush_b: 'Mr. Bun', bookshelf_b: 'Bookshelf', shoerack: 'Shoe rack', tub: 'Bathtub', washer: 'Washing machine', pdresser: 'Dresser', vanity: 'Vanity', pwardrobe: 'Wardrobe',
+      toybox: 'Toy box', easel: 'Easel', drawing: 'Drawing', plush_m: 'Plushie', bench_r: 'Bench', bench_s: 'Bench', bench_st: 'Bench', pond_r: 'Pond', busstop: 'Bus stop', busstop_c: 'Bus stop',
+      bikes: 'Bikes', vending_r: 'Vending machine', vending_s: 'Vending machine', vending_c: 'Vending machine', vending_m: 'Vending machine', vending_st: 'Vending machine', shelf1: 'Shelf', shelf2: 'Shelf', fridgecase: 'Fridge', dumpster: 'Dumpster',
     };
     if (o && o.drawEnt && o.L) return 'Talk to ' + (o.cat ? 'Mochi' : o.L.name);
     if (o && o.cat) return 'Mochi';

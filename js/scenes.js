@@ -175,6 +175,7 @@ G.SC = (() => {
       ];
       for (let i = 0; i < 14; i++) if (i < 14 && !(i >= 7 && i <= 7)) props.push({ k: 'fenceH', x: i * 16, y: 334 });
       for (let i = 16; i < 30; i++) props.push({ k: 'fenceH', x: i * 16, y: 334 });
+      if (d < 3) { const rg = U.rng(31); for (let i = 0; i < 16; i++) { const x = 20 + rg() * 320, y = 200 + rg() * 120; if (x > 214 && x < 266) continue; props.push({ k: 'tallgrass', x, y, nocol: true, v: { flower: rg() < .3 ? U.pick(['#fff', '#ffd040', '#ff9ac0'], rg) : null } }); } }
       if (d >= 3) props.push({ k: 'rubbleBig', x: 140, y: 168, v: { seed: 4 } }, { k: 'fire', x: 340, y: 140, when: () => cd() < 7 }, { k: 'crater', x: 380, y: 300 });
       return {
         props,
@@ -218,6 +219,7 @@ G.SC = (() => {
       P.push({ k: 'bench', x: 330, y: 300, id: 'bench_r' }, { k: 'swing', x: 540, y: 270 }, { k: 'slide', x: 610, y: 270 }, { k: 'pond', x: 220, y: 290, id: 'pond_r', nocol: true });
       P.push({ k: 'vending', x: 760, y: 220, id: 'vending_r', v: { col: '#3a8ad8' } }, { k: 'busStop', x: 860, y: 210, id: 'busstop' }, { k: 'trash', x: 300, y: 228 }, { k: 'hydrant', x: 560, y: 160 });
       P.push({ k: 'flowerbed', x: 160, y: 250 }, { k: 'bush', x: 480, y: 320, v: { flowers: '#ffd040' } }, { k: 'rock', x: 680, y: 320, v: { moss: 1 } });
+      if (d < 3) { const rg = U.rng(41); for (let i = 0; i < 22; i++) { const x = rg() * 940, y = 252 + rg() * 80; if (x > 290 && x < 330) continue; P.push({ k: 'tallgrass', x, y, nocol: true, v: { flower: rg() < .25 ? U.pick(['#fff', '#ffd040'], rg) : null } }); } }
       if (d >= 2) P.push({ k: 'car', x: 600, y: 184, v: { col: '#5a8a5a', burnt: d >= 3 } }, { k: 'rubble', x: 450, y: 150, v: { seed: 3 } }, { k: 'rubble', x: 700, y: 226, v: { seed: 5 } });
       if (d >= 3) P.push({ k: 'crater', x: 380, y: 186 }, { k: 'carV', x: 160, y: 180, v: { burnt: true } }, { k: 'fire', x: 520, y: 120, when: () => G.story.skyIndex() < 7 }, { k: 'rubbleBig', x: 840, y: 150, v: { seed: 11 } });
       return {
@@ -232,6 +234,15 @@ G.SC = (() => {
       };
     },
     traffic: [{ axis: 'h', y: 186, dir: 1 }, { axis: 'h', y: 206, dir: -1 }],
+    drawFg(ctx, cx, cy) { // sagging power lines between poles (foreground)
+      const d = G.world.dmg; ctx.fillStyle = 'rgba(20,18,24,.75)';
+      const poles = [-50, 250, 500, 750, 1010];
+      for (let i = 0; i < poles.length - 1; i++) for (const off of [0, 4]) {
+        const x0 = poles[i] + 8, x1 = poles[i + 1] + 8, y0 = 112 + off;
+        if (d >= 3 && i === 1) { for (let x = x0; x < x0 + 60; x += 1) ctx.fillRect(x - cx, y0 + (x - x0) * .9 - cy, 1, 1); continue; }
+        for (let x = x0; x < x1; x += 1) { const t = (x - x0) / (x1 - x0); ctx.fillRect(x - cx, Math.round(y0 + Math.sin(t * Math.PI) * 10) - cy, 1, 1); }
+      }
+    },
   };
 
   // ======================= SCHOOLYARD =======================
