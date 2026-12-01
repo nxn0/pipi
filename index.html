@@ -9,7 +9,7 @@
 </head>
 <body>
 <div id="stage">
-  <canvas id="game"></canvas>
+  <div id="view"><canvas id="px"></canvas><div id="focus"></div></div>
   <div id="nav"><button id="nav-left" data-n="left"><b>◀</b><span></span></button><button id="nav-right" data-n="right"><span></span><b>▶</b></button><button id="nav-up" data-n="up"><b>▲</b><span></span></button><button id="nav-down" data-n="down"><b>▼</b><span></span></button></div>
   <div id="fx-blood"></div>
   <div id="fx-flash"></div>
@@ -134,11 +134,15 @@
 <script src="js/art.js"></script>
 <script src="js/art_props.js"></script>
 <script src="js/character.js"></script>
-<script src="js/paint.js"></script>
-<script src="js/paint_int.js"></script>
+<script src="js/pxkit.js"></script>
+<script src="js/pxcore.js"></script>
 <script src="js/environment.js"></script>
 <script src="js/npc.js"></script>
-<script src="js/views.js"></script>
+<script src="js/scenes/home.js"></script>
+<script src="js/scenes/town.js"></script>
+<script src="js/scenes/city.js"></script>
+<script src="js/scenes/meadow.js"></script>
+<script src="js/scenes/station.js"></script>
 <script src="js/world.js"></script>
 <script src="js/dialogue.js"></script>
 <script src="js/clock.js"></script>

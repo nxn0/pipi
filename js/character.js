@@ -274,6 +274,7 @@ G.CH = (() => {
     if (acc.includes('hairpin')) { r(c, 20, 6, 4, 2, '#e86a8a'); }
     if (acc.includes('hood')) { r(c, 5, 2, 22, 7, '#3a3a42'); r(c, 5, 8, 4, 18, '#3a3a42'); r(c, 23, 8, 4, 18, '#3a3a42'); }
     if (L.dirt) { r(c, 20, 20, 2, 1, 'rgba(80,60,50,.5)'); r(c, 10, 11, 1, 1, 'rgba(80,60,50,.4)'); }
+    if (G.PX) G.PX.quantizeCanvas(cv);
     pcache.set(k, cv); return cv;
   }
 

@@ -1,17 +1,18 @@
 // Canvas setup, pixel scaling, lighting composite, bloom, particles pool, vignette.
 G.R = (() => {
   const R = { W: 320, H: 200, scale: 3 };
-  R.cv = document.getElementById('game');
-  R.ctx = R.cv.getContext('2d', { alpha: false });
+  R.cv = document.getElementById('px');
+  R.view = document.getElementById('view');
+  R.ctx = document.createElement('canvas').getContext('2d');
   R.light = document.createElement('canvas'); R.lctx = R.light.getContext('2d');
   R.mk = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, w | 0); c.height = Math.max(1, h | 0); const x = c.getContext('2d'); x.imageSmoothingEnabled = false; return [c, x]; };
 
   R.resize = function () {
     const iw = window.innerWidth, ih = window.innerHeight, portrait = ih > iw * 1.05;
-    this.W = 320; this.H = 180; this.cv.width = 320; this.cv.height = 180;
+    this.W = 320; this.H = 180;
     let s = Math.min(iw / 320, (portrait ? ih * .6 : ih) / 180); const si = Math.floor(s); if (!portrait && si >= 1 && si / s > .8) s = si;
     const w = 320 * s, h = 180 * s, x = (iw - w) / 2, y = portrait ? Math.max(104, ih * .13) : (ih - h) / 2;
-    Object.assign(this.cv.style, { width: w + 'px', height: h + 'px', left: x + 'px', top: y + 'px' });
+    Object.assign(this.view.style, { width: w + 'px', height: h + 'px', left: x + 'px', top: y + 'px' }); if (G.PX) G.PX.layout();
     this.scale = s; this.rect = { x, y, w, h }; this.portrait = portrait;
     this.light.width = this.W; this.light.height = this.H;
     this.ctx.imageSmoothingEnabled = false;

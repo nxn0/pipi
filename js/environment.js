@@ -112,37 +112,6 @@ G.env = (() => {
       ctx.globalAlpha = .38; ctx.drawImage(cv, -cx * .6 % 1 - Math.round(cx * .4), top + h - 30); ctx.globalAlpha = 1;
     }
   };
-  // first-person sky: dithered gradient (cached), sun/moon/stars, pixel clouds, smoke plumes
-  const skyCache = new Map(), cloudCache = new Map();
-  function cloudSprite(seed, col, top) {
-    const k = seed + col + top; if (cloudCache.has(k)) return cloudCache.get(k);
-    const P = G.PT, rng = U.rng(seed), w = 70, h = 26; const [cv, c] = G.R.mk(w, h);
-    const R = [U.mix(col, top, .55), U.mix(col, top, .4), U.mix(col, top, .22), col, U.mix(col, '#fff8e8', .5), '#fffaf0'];
-    for (let i = 0; i < 7; i++) { const x = 12 + rng() * 46, y = 12 + rng() * 6 - (Math.abs(x - 35) < 15 ? 5 : 0); P.blob(c, x, y, 6 + rng() * 6, R, rng); }
-    c.globalCompositeOperation = 'destination-out'; c.fillRect(0, 21, w, 5); c.globalCompositeOperation = 'source-over';
-    for (let x = 4; x < w - 4; x++) if (rng() < .6) P.px(c, x, 20, R[1]);
-    cloudCache.set(k, cv); if (cloudCache.size > 80) cloudCache.delete(cloudCache.keys().next().value); return cv;
-  }
-  E.drawSkyFP = (ctx, v, t) => {
-    const P = G.PT, hy = (v.hy ?? (v.cam && v.cam.hy) ?? 92) + 14, s = E.skyCols(), st = E.stageName(), df = E.dayFactor();
-    const key = s.top + s.hor + hy;
-    let g = skyCache.get(key);
-    if (!g) { const [cv, c] = G.R.mk(320, hy); const mid = U.mix(s.top, s.hor, .55); P.grad(c, 0, 0, 320, hy, [s.top, U.mix(s.top, mid, .5), mid, U.mix(mid, s.hor, .6), s.hor]); g = cv; skyCache.set(key, g); if (skyCache.size > 40) skyCache.delete(skyCache.keys().next().value); }
-    ctx.fillStyle = s.hor; ctx.fillRect(0, 0, 320, 180); ctx.drawImage(g, 0, 0);
-    const hf = G.clock.hourF();
-    if (df > .05 && st !== 'black') {
-      const sx = 30 + ((hf - 6) / 12) * 260, sy = hy - 10 - Math.sin(Math.max(0, Math.min(1, (hf - 6) / 12)) * Math.PI) * (hy - 30);
-      ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = .55 * df; ctx.drawImage(G.R.glow(s.sun, 64), sx - 40, sy - 40, 80, 80); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
-      A.ell(ctx, sx, sy, 5, 5, U.mix(s.sun, '#ffffff', .4)); A.ell(ctx, sx, sy, 4, 4, '#fffbe8');
-    } else if (st !== 'black') {
-      A.ell(ctx, 250, 26, 5, 5, '#eef0f8'); A.ell(ctx, 252, 24, 4, 4, s.top);
-      const rng = U.rng(5); for (let i = 0; i < 70; i++) { ctx.globalAlpha = (.3 + rng() * .7) * (Math.sin(t * 2 + i) * .3 + .7) * (1 - df); ctx.fillStyle = '#fff'; ctx.fillRect(rng() * 320 | 0, rng() * hy * .8 | 0, 1, 1); } ctx.globalAlpha = 1;
-    }
-    if (st !== 'black') { const cc = U.mix(s.cloud, '#2a2a40', (1 - df) * .6);
-      for (const c of E.clouds) { const x = ((c.x * .5 + t * c.s * .4) % 460) - 70, y = 4 + c.y * (hy - 40) / 30; ctx.globalAlpha = st === 'maroon' ? .6 : .95; ctx.drawImage(cloudSprite(c.seed, cc, s.top), Math.round(x), Math.round(y)); ctx.globalAlpha = 1; } }
-    const si = G.story.skyIndex();
-    if (si >= 2 && !(G.world.scene && G.world.scene.meadow)) { const n = Math.min(5, si); for (let i = 0; i < n; i++) { const bx = (i * 83 + 40) % 320; for (let k = 0; k < 14; k++) { const yy = hy - 14 - k * 5, ww = 3 + k * 1.2, xx = bx + Math.sin(t * .4 + k * .5 + i) * k * .6 + k * 1.5; ctx.globalAlpha = .55 - k * .03; A.ell(ctx, xx, yy, ww, 3 + k * .3, si >= 5 ? '#120c0e' : '#3a3036'); } } ctx.globalAlpha = 1; }
-  };
   E.drawCloudShadows = (ctx, sc, cx, cy) => {
     if (!sc.outdoor || E.stageName() === 'black') return;
     const a = sc.meadow ? .1 : .08 * E.dayFactor(); if (a <= .01) return;

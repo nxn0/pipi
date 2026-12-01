@@ -30,12 +30,13 @@ Add `?debug` to the URL for a chapter-day select on the title screen.
 | `js/config.js` | Central config: day length, countdown schedule, sky palettes & order, story days, bombing grid, damage per day |
 | `js/render.js` | Canvas scaling, lighting (multiply + additive lights), bloom, particle pool, vignette |
 | `js/input.js` | Keyboard + touch joystick/buttons |
-| `js/paint.js`, `js/paint_int.js` | First-person painter: crisp polygons, banded skies, foliage, mountains, skylines, perspective streets & rooms, drawn destruction, casualties |
-| `js/views.js` | All 28 eye-level viewpoints (hotspots, navigation, NPC slots, crowds, traffic) |
+| `js/pxcore.js` | Pixel runtime (same architecture as `nxn0.github.io/assets/room-bg.js`): indexed `base`/`frame`/`shown` buffers, every logical pixel a solid B×B block, run-length repaint + dirty-block `blit`, 10 FPS animation programs (clouds, birds, tufts, vines, motes, LEDs, water, fire, people, cars), palette remap for sky stage & time of day, CSS glow overlays for all lighting |
+| `js/pxkit.js` | Palette (48 warm keys in ramps) + token-efficient procedural primitives that write palette keys: scanline polys, checker/2×2 dither, banded gradients with checker seams, bevel boxes, rim light, hash speckle, foliage blobs, trees, mountains, perspective streets/rooms, windows, drawn ruin, rubble, casualties, 3×5 font |
+| `js/scenes/*.js` | Scene modules (like `room-desktop.js`): per-view layout builders + hotspots, navigation, NPC slots, crowd bands, traffic lanes and animation anchors (`tufts`, `vines`, `motes`, `leds`, `water`, `fires`, `glows`) |
 | `js/art.js`, `js/art_props.js` | Pixel primitives, UI icons, sign font |
 | `js/character.js` | Character sprite generator (idle/walk/run/interact/eat/sit/sleep/phone/dig), portraits, player |
 | `js/environment.js` | Sky, time-of-day ambient light, clouds, birds, weather/ash/embers |
-| `js/world.js` | View runtime: cached paintings, hotspots, transitions, lighting, NPC/crowd/traffic drawing |
+| `js/world.js` | View graph: hotspots, navigation, transitions, crowds/traffic state, people drawn through the pixel runtime |
 | `js/npc.js` | Scheduled NPCs, crowds, traffic, Mochi, butterflies, followers |
 | `js/dialogue.js` | Typewriter dialogue with portraits and choices |
 | `js/clock.js` / `js/countdown.js` | 24-real-minute day; independent bombing countdown |
