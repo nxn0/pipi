@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0b0d14">
+<title>Haneul — Chapter 1</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="stage">
+  <canvas id="game"></canvas>
+  <div id="fx-flash"></div>
+  <div id="fx-fade"></div>
+
+  <!-- HUD -->
+  <div id="hud" class="hidden">
+    <div id="hud-clock" class="hud-card">
+      <div id="hud-day">DAY 1</div>
+      <div id="hud-time">08:00</div>
+      <div id="hud-bars"><span id="hud-hunger" class="bar"><i></i></span><span id="hud-thirst" class="bar water"><i></i></span></div>
+    </div>
+    <div id="hud-cd" class="hud-card hidden"><div class="lbl">NEXT</div><div id="hud-cd-time">05:00:00</div></div>
+    <div id="hud-obj" class="hud-card"><div class="lbl" id="hud-obj-lbl">OBJECTIVE</div><div id="hud-obj-text">Wake up</div></div>
+    <div id="hud-prompt" class="hidden"><span class="key">E</span><span id="hud-prompt-text">Interact</span></div>
+    <div id="hud-hold" class="hidden"><i></i></div>
+    <div id="toasts"></div>
+    <div id="hud-loc"></div>
+  </div>
+
+  <!-- Dialogue -->
+  <div id="dlg" class="hidden">
+    <canvas id="dlg-portrait" width="32" height="32"></canvas>
+    <div id="dlg-body">
+      <div id="dlg-name"></div>
+      <div id="dlg-text"></div>
+      <div id="dlg-choices"></div>
+    </div>
+    <div id="dlg-next">▼</div>
+  </div>
+
+  <!-- Phone -->
+  <div id="phone" class="hidden">
+    <div id="phone-shell">
+      <div id="phone-notch"></div>
+      <div id="phone-screen">
+        <div id="phone-status"><span id="ph-time">08:00</span><span id="ph-icons"><span id="ph-signal"></span><span id="ph-batt"><i></i></span><span id="ph-batt-n">100</span></span></div>
+        <div id="phone-banner" class="hidden"></div>
+        <div id="phone-view"></div>
+      </div>
+      <div id="phone-nav"><button data-nav="back">◂</button><button data-nav="home">●</button><button data-nav="close">✕</button></div>
+    </div>
+  </div>
+
+  <!-- Inventory -->
+  <div id="inv" class="panel hidden">
+    <div class="panel-head"><span>BAG</span><span id="inv-money"></span><button class="x" data-close="inv">✕</button></div>
+    <div id="inv-grid"></div>
+    <div id="inv-desc"><div id="inv-name"></div><div id="inv-text"></div><div id="inv-actions"></div></div>
+  </div>
+
+  <!-- Journal -->
+  <div id="journal" class="hidden">
+    <div id="jr-book">
+      <div id="jr-left" class="jr-page"></div>
+      <div id="jr-right" class="jr-page"></div>
+      <div id="jr-tabs"><button data-jt="tasks">TASKS</button><button data-jt="diary">DIARY</button><button data-jt="people">PEOPLE</button></div>
+      <button class="x" data-close="journal">✕</button>
+    </div>
+  </div>
+
+  <!-- Pause -->
+  <div id="pause" class="panel hidden">
+    <div class="panel-head"><span>PAUSED</span></div>
+    <div class="menu">
+      <button data-p="resume">Resume</button>
+      <button data-p="save">Save game</button>
+      <div class="slider"><label>Master</label><input type="range" min="0" max="100" id="vol-master"></div>
+      <div class="slider"><label>Music</label><input type="range" min="0" max="100" id="vol-music"></div>
+      <div class="slider"><label>Effects</label><input type="range" min="0" max="100" id="vol-sfx"></div>
+      <div class="help">WASD/Arrows move · Shift run · E interact<br>I bag · J journal · F phone · Esc pause</div>
+      <button data-p="title">Quit to title</button>
+    </div>
+  </div>
+
+  <!-- Title -->
+  <div id="title">
+    <canvas id="title-bg"></canvas>
+    <div id="title-inner">
+      <div id="title-name">HANEUL</div>
+      <div id="title-sub">CHAPTER 1 — THE SKY BEFORE</div>
+      <div class="menu" id="title-menu">
+        <button data-t="continue" id="t-continue">Continue</button>
+        <button data-t="new">New game</button>
+        <button data-t="settings">Settings</button>
+      </div>
+      <div id="title-settings" class="menu hidden">
+        <div class="slider"><label>Master</label><input type="range" min="0" max="100" id="tvol-master"></div>
+        <div class="slider"><label>Music</label><input type="range" min="0" max="100" id="tvol-music"></div>
+        <div class="slider"><label>Effects</label><input type="range" min="0" max="100" id="tvol-sfx"></div>
+        <button data-t="back">Back</button>
+      </div>
+      <div id="title-debug" class="hidden"></div>
+      <div id="title-foot">headphones recommended</div>
+    </div>
+  </div>
+
+  <!-- Cards / endings -->
+  <div id="card" class="hidden"><div id="card-a"></div><div id="card-b"></div><div id="card-c" class="menu"></div></div>
+
+  <!-- Touch controls -->
+  <div id="touch" class="hidden">
+    <div id="joy"><div id="joy-knob"></div></div>
+    <div id="tbtns">
+      <button id="tb-e" class="tb big">E</button>
+      <button id="tb-run" class="tb">RUN</button>
+      <button id="tb-phone" class="tb sm">☎</button>
+      <button id="tb-inv" class="tb sm">BAG</button>
+      <button id="tb-jr" class="tb sm">JRNL</button>
+      <button id="tb-pause" class="tb sm">II</button>
+    </div>
+  </div>
+  <div id="rotate-hint" class="hidden"></div>
+</div>
+
+<script src="js/config.js"></script>
+<script src="js/util.js"></script>
+<script src="js/save.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/input.js"></script>
+<script src="js/camera.js"></script>
+<script src="js/render.js"></script>
+<script src="js/art.js"></script>
+<script src="js/art_props.js"></script>
+<script src="js/character.js"></script>
+<script src="js/environment.js"></script>
+<script src="js/world.js"></script>
+<script src="js/scenes.js"></script>
+<script src="js/npc.js"></script>
+<script src="js/dialogue.js"></script>
+<script src="js/clock.js"></script>
+<script src="js/countdown.js"></script>
+<script src="js/quests.js"></script>
+<script src="js/inventory.js"></script>
+<script src="js/journal.js"></script>
+<script src="js/messages.js"></script>
+<script src="js/ypt.js"></script>
+<script src="js/phone.js"></script>
+<script src="js/story.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
