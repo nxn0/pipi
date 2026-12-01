@@ -2,7 +2,7 @@
 G.ui = (() => {
   const U = G.U, el = U.el;
   const UI = { panel: null, paused: false, hudT: 0, lastPrompt: '', fading: false };
-  UI.canMove = () => !G.dlg.active && !UI.panel && !G.phone.open && !UI.paused && !G.world.transitioning && !G.story.busy && !UI.holding && !G.story.sleeping && !G.story.awaitGetUp && G.state && !G.state.ending;
+  UI.canMove = () => !G.dlg.active && !UI.panel && !G.phone.isOpen && !UI.paused && !G.world.transitioning && !G.story.busy && !UI.holding && !G.story.sleeping && !G.story.awaitGetUp && G.state && !G.state.ending;
 
   // ---------- fades / flashes / cards ----------
   UI.fade = (v, ms = 300) => new Promise(res => {
@@ -87,16 +87,16 @@ G.ui = (() => {
   UI.handleKeys = () => {
     const I = G.input;
     if (I.pressed('pause')) {
-      if (G.phone.open) G.phone.close();
+      if (G.phone.isOpen) G.phone.close();
       else if (UI.panel) UI.closePanel(UI.panel);
       else if (!G.state.ending) UI.pause(!UI.paused);
       return;
     }
     if (UI.paused || G.state.ending) return;
     if (G.dlg.active) return;
-    if (I.pressed('phone')) { if (G.phone.open) G.phone.close(); else if (!G.story.busy && !G.story.sleeping) { UI.closeAll(); G.phone.open(); } }
-    if (I.pressed('inv')) { if (!G.phone.open && !G.story.busy) { if (UI.panel === 'journal') UI.closePanel('journal'); G.inv.toggle(); } }
-    if (I.pressed('journal')) { if (!G.phone.open && !G.story.busy) { if (UI.panel === 'inv') UI.closePanel('inv'); G.journal.toggle(); } }
+    if (I.pressed('phone')) { if (G.phone.isOpen) G.phone.close(); else if (!G.story.busy && !G.story.sleeping) { UI.closeAll(); G.phone.open(); } }
+    if (I.pressed('inv')) { if (!G.phone.isOpen && !G.story.busy) { if (UI.panel === 'journal') UI.closePanel('journal'); G.inv.toggle(); } }
+    if (I.pressed('journal')) { if (!G.phone.isOpen && !G.story.busy) { if (UI.panel === 'inv') UI.closePanel('inv'); G.journal.toggle(); } }
     if (UI.panel === 'inv') G.inv.key();
     if (UI.panel === 'journal') G.journal.key();
     if (UI.canMove() && I.pressed('interact')) { const f = G.world.focus; if (f) { G.player.dir = faceDir(f); G.story.interact(f); } }
@@ -136,7 +136,7 @@ G.ui = (() => {
     c.fillStyle = '#120608'; c.fillRect(0, 96, w, 40);
     G.A.ell(c, 180, 30, 5, 5, '#fff6d8');
     const L = G.CH.look(G.looks.haneul, 'uniform');
-    c.drawImage(G.CH.frame(L, 'up', 'idle', 0), 112, 72);
+    c.drawImage(G.CH.frame(L, 'up', 'idle', 0), 112, 102);
     for (let i = 0; i < 30; i++) { c.fillStyle = i % 3 ? '#ff8a3a' : '#ffc04a'; c.fillRect((i * 37) % w, 100 + (i * 13) % 34, 1, 1); }
   }
   UI.init = () => {

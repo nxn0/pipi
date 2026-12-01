@@ -61,7 +61,7 @@ G.env = (() => {
     E.spawnT -= dt; if (E.spawnT > 0 || !sc) return; E.spawnT = 0.08;
     const cx = G.cam.x, cy = G.cam.y, W = G.R.W, H = G.R.H, R = G.R;
     const rx = () => cx + Math.random() * W, ry = () => cy + Math.random() * H;
-    if (!sc.outdoor) { if (Math.random() < .5 && E.dayFactor() > .3) R.spawn({ x: rx(), y: ry(), type: 'mote', col: 'rgba(255,248,220,.9)', vx: 2, vy: -1, life: 4, add: true }); }
+    if (!sc.outdoor) { if (Math.random() < .5 && E.dayFactor() > .3) R.spawn({ x: 8 + Math.random() * (sc.w - 16), y: 8 + Math.random() * (sc.h - 16), type: 'mote', col: 'rgba(255,248,220,.9)', vx: 2, vy: -1, life: 4, add: true }); }
     if (meadow) {
       if (Math.random() < .8) R.spawn({ x: rx(), y: ry(), type: 'petal', col: U.pick(['#ffffff', '#ffd0e0', '#fff6a0']), vx: 14 + Math.random() * 8, vy: 4, life: 5, fg: true });
       if (Math.random() < .6) R.spawn({ x: rx(), y: ry(), type: 'mote', col: '#fffbe0', vx: 3, vy: -3, life: 3, add: true, fg: true });

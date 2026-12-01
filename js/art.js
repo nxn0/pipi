@@ -178,10 +178,11 @@ G.A = (() => {
   // Generic damage overlay on any region (level 0..4)
   A.damage = (c, x, y, w, h, lvl, seed, o = {}) => {
     if (lvl <= 0) return; const rng = U.rng(seed);
-    for (let i = 0; i < lvl * 2 * Math.max(1, w * h / 4000); i++) A.crack(c, x + rng() * w, y + rng() * h * 0.7, 6 + rng() * 14 * lvl, rng);
-    if (lvl >= 2) for (let i = 0; i < lvl * Math.max(1, w * h / 6000); i++) A.scorch(c, x + rng() * w, y + rng() * h, 5 + rng() * 10, 3 + rng() * 6, rng, 0.5);
-    if (lvl >= 2 && !o.noRubble) for (let i = 0; i < (lvl - 1) * Math.max(1, w * h / 9000); i++) A.rubble(c, x + rng() * (w - 16), y + rng() * (h - 10), 10 + rng() * 14, 6 + rng() * 6, rng);
-    if (lvl >= 3) A.dither(c, x, y, w, h, 'rgba(30,24,24,0.25)', 0.05 * lvl, rng);
+    const k = Math.max(1, w * h / 14000);
+    for (let i = 0; i < lvl * 1.2 * k; i++) A.crack(c, x + rng() * w, y + rng() * h * 0.8, 5 + rng() * 6 * lvl, rng);
+    if (lvl >= 2) for (let i = 0; i < (lvl - 1) * 0.8 * k; i++) A.scorch(c, x + rng() * w, y + rng() * h, 6 + rng() * 12, 3 + rng() * 6, rng, 0.5);
+    if (lvl >= 2 && !o.noRubble) for (let i = 0; i < (lvl - 1) * 0.5 * k; i++) A.rubble(c, x + rng() * (w - 16), y + rng() * (h - 10), 10 + rng() * 14, 6 + rng() * 6, rng);
+    if (lvl >= 3) A.dither(c, x, y, w, h, 'rgba(30,24,24,0.25)', 0.03 * lvl, rng);
   };
 
   // ---------- facades ----------

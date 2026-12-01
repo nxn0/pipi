@@ -355,7 +355,7 @@ G.SC = (() => {
         // south barrier
         { k: 'fenceTall', x: 384, y: 604, v: { sign: true } }, { k: 'fenceTall', x: 404, y: 604, v: {} },
       ];
-      if (cd() >= 5) P.push({ k: 'car', x: 332, y: 312, id: 'dadcar', v: { col: '#5a6a8a', open: true, burnt: false } });
+      if (cd() >= 5 && f('dadLost')) P.push({ k: 'car', x: 332, y: 312, id: 'dadcar', v: { col: '#5a6a8a', open: true, burnt: false } });
       if (d >= 2) P.push({ k: 'crater', x: 500, y: 316 }, { k: 'rubbleBig', x: 120, y: 260, v: { seed: 31 } }, { k: 'car', x: 600, y: 310, v: { col: '#d84a4a', burnt: d >= 3 } }, { k: 'bus', x: 150, y: 324, v: { col: '#8a7a5a' } }, { k: 'rubble', x: 560, y: 260, v: { seed: 7 } });
       if (d >= 3) P.push({ k: 'fire', x: 600, y: 300 }, { k: 'fire', x: 150, y: 250 }, { k: 'crater', x: 404, y: 470 }, { k: 'carV', x: 392, y: 420, v: { burnt: true } }, { k: 'rubbleBig', x: 500, y: 380, v: { seed: 33 } });
       return {
@@ -472,7 +472,7 @@ G.SC = (() => {
   S.meadow = {
     id: 'meadow', name: '', w: 640, h: 520, outdoor: true, meadow: true, sky: 90, top: 96, amb: 'meadow', surface: () => 'grass', cell: null,
     bg(c, d, w, h) {
-      A.grass(c, 0, 90, w, h - 90, 909, { base: '#62b84e', dk: '#4fa040', lt: '#86d468', tuft: '#3f8a36', flowers: 70, fcols: ['#ffffff', '#ffe066', '#ff9ec7', '#b6a6ff', '#ffb070', '#9ad8ff'] });
+      A.grass(c, 0, 90, w, h - 90, 909, { base: '#62b84e', dk: '#4fa040', lt: '#86d468', tuft: '#3f8a36', flowers: 150, fcols: ['#ffffff', '#ffe066', '#ff9ec7', '#b6a6ff', '#ffb070', '#9ad8ff'] });
       // gentle hill light
       A.ell(c, 320, 200, 170, 70, 'rgba(255,255,200,.12)');
       // distant hills on horizon

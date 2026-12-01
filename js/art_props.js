@@ -109,7 +109,7 @@ G.P = (() => {
   D.plant = {
     w: 12, h: 20, col: [2, 15, 8, 4],
     draw(c, w, h, v = {}, d) {
-      A.shadow(c, 6, 19, 5, 1.5); box(c, 2, 13, 8, 7, '#c86a4a', '#7a3a2a', '#e08a68');
+      A.shadow(c, 6, 19, 5, 1.5); r(c, 5, 6, 2, 8, '#3a6a3a'); box(c, 2, 13, 8, 7, '#c86a4a', '#7a3a2a', '#e08a68');
       const lv = d >= 3 ? '#6a5a3a' : '#3a8a4a';
       [[6, 2, 3], [3, 6, 3], [9, 6, 3], [5, 9, 3], [8, 10, 2]].forEach(([x, y, s]) => { A.ell(c, x, y, s, s - 1, U.shade(lv, -.2)); A.ell(c, x, y - 1, s - 1, s - 2, lv); p(c, x - 1, y - 2, U.shade(lv, .3)); });
     }

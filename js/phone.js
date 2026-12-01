@@ -1,7 +1,7 @@
 // Phone overlay: home screen, app navigation, YPT, Messages, Pixgram (social), Photos; clock & battery.
 G.phone = (() => {
   const U = G.U, el = U.el, A = G.A;
-  const P = { open: false, app: 'home', liveT: 0 };
+  const P = { isOpen: false, app: 'home', liveT: 0 };
   const urlCache = {};
   const dataURL = (k, w, h, fn) => urlCache[k] || (urlCache[k] = A.cached('ph_' + k, w, h, fn).toDataURL());
   const portraitURL = (look, mood) => { const k = 'por_' + look + (mood || ''); return urlCache[k] || (urlCache[k] = G.CH.portrait(look === 'haneul' ? G.CH.look(G.looks.haneul, 'uniform') : G.looks[look], mood).toDataURL()); };
@@ -57,9 +57,9 @@ G.phone = (() => {
     P.render();
     G.story.onPhoneOpen();
   };
-  P._show = function () { if (!P.open) { P.open = true; el('phone').classList.remove('hidden'); G.player.setPose('phone'); G.audio.sfx.select(); G.ui.refreshHud(); } };
-  P.close = function () { if (!P.open) return; P.open = false; el('phone').classList.add('hidden'); if (G.player.forcePose === 'phone') G.player.forcePose = null; G.audio.sfx.back(); const i = document.getElementById('ypt-input'); if (i) i.blur(); G.ui.refreshHud(); };
-  P.toggle = () => P.open ? P.close() : P.open_();
+  P._show = function () { if (!P.isOpen) { P.isOpen = true; el('phone').classList.remove('hidden'); G.player.setPose('phone'); G.audio.sfx.select(); G.ui.refreshHud(); } };
+  P.close = function () { if (!P.isOpen) return; P.isOpen = false; el('phone').classList.add('hidden'); if (G.player.forcePose === 'phone') G.player.forcePose = null; G.audio.sfx.back(); const i = document.getElementById('ypt-input'); if (i) i.blur(); G.ui.refreshHud(); };
+  P.toggle = () => P.isOpen ? P.close() : P.open();
   P.open_ = () => P.open();
   P.go = function (app) { P.app = app; G.audio.sfx.blip(); P.render(); };
   P.nav = function (k) {
@@ -78,12 +78,12 @@ G.phone = (() => {
   };
   P.shake = () => { const s = el('phone-shell'); s.classList.remove('shake'); void s.offsetWidth; s.classList.add('shake'); };
   P.banner = function (title, text, thread) {
-    if (!P.open) { G.ui.toast('✉ ' + title + ': ' + text, 'msg', () => { P.open(thread ? 'thread:' + thread : undefined); }); return; }
+    if (!P.isOpen) { G.ui.toast('» ' + title + ': ' + text, 'msg', () => { P.open(thread ? 'thread:' + thread : undefined); }); return; }
     const b = el('phone-banner'); b.innerHTML = `<b>${title}</b><span>${text}</span>`; b.classList.remove('hidden');
     b.onclick = () => { if (thread) P.go('thread:' + thread); b.classList.add('hidden'); };
     clearTimeout(P._bt); P._bt = setTimeout(() => b.classList.add('hidden'), 3500);
   };
-  P.refresh = function () { if (P.open && (P.app === 'messages' || P.app.startsWith('thread:') || P.app === 'ypt' || P.app === 'home')) P.render(); };
+  P.refresh = function () { if (P.isOpen && (P.app === 'messages' || P.app.startsWith('thread:') || P.app === 'ypt' || P.app === 'home')) P.render(); };
 
   P.render = function () {
     const v = el('phone-view'); const hj = G.state.ypt.hijacked;
@@ -98,7 +98,7 @@ G.phone = (() => {
         <button data-app="social"><img src="${appIcon('pix')}"><span>Pixgram</span></button>
         <button data-app="photos"><img src="${appIcon('photo')}"><span>Photos</span></button></div></div>`;
     } else if (P.app === 'ypt') {
-      v.innerHTML = '<div id="ypt-root"></div>' + (hj ? `<button class="ph-shade" data-app="messages">✉ Messages${unread ? ` <em>${unread}</em>` : ''}</button>` : '');
+      v.innerHTML = '<div id="ypt-root"></div>' + (hj ? `<button class="ph-shade" data-app="messages">Messages${unread ? ` <em>${unread}</em>` : ''}</button>` : '');
       G.ypt.render(el('ypt-root'));
     } else if (P.app === 'messages') {
       const ids = Object.keys(G.msgs.threads).filter(id => G.msgs.get(id).length);
@@ -151,9 +151,9 @@ G.phone = (() => {
   };
   P.update = function (dt, dm) {
     const s = G.state;
-    s.battery -= dm * (P.open ? 0.09 : 0.012) * (s.chapterDay >= 3 ? 1.2 : 1);
-    if (s.battery <= 0) { s.battery = 0; if (P.open && P.app !== 'dead') { P.app = 'dead'; P.render(); } }
-    if (!P.open) return;
+    s.battery -= dm * (P.isOpen ? 0.09 : 0.012) * (s.chapterDay >= 3 ? 1.2 : 1);
+    if (s.battery <= 0) { s.battery = 0; if (P.isOpen && P.app !== 'dead') { P.app = 'dead'; P.render(); } }
+    if (!P.isOpen) return;
     P.liveT -= dt; if (P.liveT > 0) return; P.liveT = 0.25;
     P.status();
     if (P.app === 'ypt') { const r = el('ypt-root'); if (r) G.ypt.updateLive(r); }

@@ -163,7 +163,7 @@ G.story = (() => {
   S.canSleep = function () {
     const d = cd(), h = H();
     if (d <= 2) return Q().active('evening' + d) && (F('hw' + d) || h >= 22);
-    if (d === 3) return Q().active('flee') && Q().stepDone('flee', 'family') && (h >= 19 || h < 6);
+    if (d === 3) return Q().active('flee') && Q().stepDone('flee', 'family') && (h >= 18 || h < 6);
     if (d === 4) return Q().stepDone('mei4', 'tell') && Q().done('supplies4');
     return false;
   };
@@ -733,9 +733,9 @@ G.story = (() => {
       set('meiAftermath'); st().damage.A2 = Math.max(st().damage.A2, 2);
       setTimeout(() => toast('The school. It hit the school.'), 1500);
     }
-    if (d === 5 && cell === 'B2' && F('dadLeft')) { set('dadLost'); }
+    if (d === 5 && cell === 'B2' && F('dadLeft')) { set('dadLost'); Q().step('dad5', 'wait'); }
     if (d === 3 && F('hijack') && !F('firstBomb')) { set('firstBomb'); G.journal.write('The first one. Far away. The whole house shook anyway.'); }
-    if (G.phone.open) G.phone.render();
+    if (G.phone.isOpen) G.phone.render();
   };
   S.findMei = function () {
     return cut(async () => {
